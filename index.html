@@ -19,6 +19,10 @@
     min-height:100vh;padding:22px 16px 40px;
   }
   .wrap{max-width:1060px;margin:0 auto}
+  .langbar{display:flex;gap:6px;justify-content:flex-end;margin-bottom:8px}
+  .langbtn{appearance:none;border:1px solid var(--line);background:var(--paper);border-radius:999px;
+    padding:4px 11px;font-size:11.5px;font-weight:700;color:var(--ink-soft);cursor:pointer;transition:.14s}
+  .langbtn.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
   .kicker{font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:var(--ink-soft);font-weight:700;margin:0 0 4px}
   h1{margin:0;font-size:25px;font-weight:800;letter-spacing:-.01em;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
   h1 small{font-size:13px;font-weight:600;color:var(--ink-soft)}
@@ -46,7 +50,7 @@
   canvas{width:100%;height:auto;display:block;border-radius:12px;touch-action:manipulation}
 
   .judge{margin-top:14px;display:flex;flex-direction:column;gap:11px}
-  .jrow{display:grid;grid-template-columns:78px 1fr auto;gap:10px;align-items:center}
+  .jrow{display:grid;grid-template-columns:82px 1fr auto;gap:10px;align-items:center}
   .jlabel{font-size:12.5px;font-weight:800}
   .jlabel em{display:block;font-style:normal;font-size:10px;color:var(--ink-soft);font-weight:600}
   .jbar{position:relative;height:18px;background:var(--paper2);border-radius:7px;overflow:hidden;display:flex;box-shadow:inset 0 1px 2px rgba(70,60,51,.08)}
@@ -75,7 +79,7 @@
   @keyframes sing{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
 
   .legend{margin-top:14px;font-size:11.5px;color:var(--ink-soft);line-height:1.7;border-top:1px dashed var(--line);padding-top:11px}
-  .legend b{color:var(--ink)} .legend .row{display:flex;gap:7px} .legend .row span:first-child{flex:0 0 54px;color:var(--ink);font-weight:700}
+  .legend b{color:var(--ink)} .legend .row{display:flex;gap:7px} .legend .row span:first-child{flex:0 0 66px;color:var(--ink);font-weight:700}
 
   .roster{display:grid;grid-template-columns:1fr 1fr;gap:9px}
   .dino{border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.5);padding:9px 10px 10px;cursor:pointer;text-align:left;transition:.13s;display:flex;flex-direction:column;gap:5px;position:relative;overflow:hidden}
@@ -95,110 +99,210 @@
 </head>
 <body>
 <div class="wrap">
-  <p class="kicker">Meteor Defense · Judgment</p>
-  <h1>운석 방어 판정기 <small>보고 · 듣고 · 세 축을 동시에 판정</small></h1>
-  <p class="sub">시트의 밸런스 수식을 그대로 옮겼습니다. 운석을 고르고 공룡을 탭하면(실제로 웁니다) 크기·지속력·회전 세 축이 자동 O/X 판정됩니다. ★헌고앙고사우르스는 주인공이라 고정, 나머지 5칸만 교체 가능(최대 6마리).</p>
+  <div class="langbar" id="langbar">
+    <button class="langbtn" data-lang="ko">한국어</button>
+    <button class="langbtn" data-lang="en">English</button>
+    <button class="langbtn" data-lang="ja">日本語</button>
+  </div>
+
+  <p class="kicker" id="kicker">Meteor Defense · Judgment</p>
+  <h1><span id="h1main"></span> <small id="h1sub"></small></h1>
+  <p class="sub" id="sub"></p>
 
   <div class="meteors" id="meteors"></div>
 
   <div class="layout">
     <section class="card">
-      <h2><span class="dot"></span>무대 — 합창 파형 (높이 축)</h2>
+      <h2><span class="dot"></span><span id="stageH2"></span></h2>
       <canvas id="stage" width="600" height="330"></canvas>
 
       <div class="judge">
         <div class="jrow">
-          <div class="jlabel">크기<em>쌓는다</em></div>
+          <div class="jlabel" id="jl-size"></div>
           <div class="jbar" id="bar-size"></div>
           <div class="jres"><span class="ox" id="ox-size">–</span><span class="jnote" id="note-size"></span></div>
         </div>
         <div class="jrow">
-          <div class="jlabel">지속력<em>버틴다</em></div>
+          <div class="jlabel" id="jl-dur"></div>
           <div class="jbar" id="bar-dur"></div>
           <div class="jres"><span class="ox" id="ox-dur">–</span><span class="jnote" id="note-dur"></span></div>
         </div>
         <div class="jrow">
-          <div class="jlabel">높이<em>상쇄한다</em></div>
+          <div class="jlabel" id="jl-pitch"></div>
           <div class="rotaxis" id="bar-rot"><div class="rotsafe" id="rotsafe"></div><div class="rotmid"></div><div class="rotdot" id="rotdot"></div></div>
           <div class="jres"><span class="ox" id="ox-rot">–</span><span class="jnote" id="note-rot"></span></div>
         </div>
-        <div class="jtotal" id="jtotal">운석과 공룡을 골라보세요</div>
+        <div class="jtotal" id="jtotal"></div>
       </div>
 
       <div class="controls">
-        <button class="toggle primary" id="chorusBtn">▶ 합창 듣기</button>
-        <button class="toggle" id="tuneBtn">🎵 크로매틱 (1칸=반음)</button>
-        <button class="toggle" id="numsBtn" aria-pressed="false">수치 보기</button>
-        <button class="toggle" id="resetBtn">주인공만 남기기</button>
+        <button class="toggle primary" id="chorusBtn"></button>
+        <button class="toggle" id="tuneBtn"></button>
+        <button class="toggle" id="numsBtn" aria-pressed="false"></button>
+        <button class="toggle" id="resetBtn"></button>
       </div>
 
       <div class="legend">
-        <div class="row"><span>세로 위치</span><span><b>높이</b> · 위=고음(+)/아래=저음(−). 초록 띠 = 상쇄 안전지대(|회전+평균|≤4).</span></div>
-        <div class="row"><span>두께</span><span><b>크기</b> · 우렁찰수록 두껍게.</span></div>
-        <div class="row"><span>길이</span><span><b>지속력</b> · 오래 버틸수록 길게.</span></div>
-        <div class="row"><span>▼ 표식</span><span>판정 막대의 검은 삼각형 = 운석이 요구하는 기준선. 채운 색이 여기 넘으면 O.</span></div>
+        <div class="row"><span id="leg1k"></span><span id="leg1v"></span></div>
+        <div class="row"><span id="leg2k"></span><span id="leg2v"></span></div>
+        <div class="row"><span id="leg3k"></span><span id="leg3v"></span></div>
+        <div class="row"><span id="leg4k"></span><span id="leg4v"></span></div>
       </div>
     </section>
 
     <section class="card">
-      <h2><span class="dot"></span>영입 후보 (9마리)</h2>
-      <p class="slotinfo" id="slotinfo">슬롯 1 / 6</p>
+      <h2><span class="dot"></span><span id="rosterH2"></span></h2>
+      <p class="slotinfo" id="slotinfo"></p>
       <div class="roster" id="roster"></div>
     </section>
   </div>
 
-  <footer>프로토타입 · 하모니(성질 보너스)는 시트와 동일하게 아직 미적용 — "다음 단계".</footer>
+  <footer id="footer"></footer>
 </div>
 
 <script>
+// ===== 데이터 (이름/설명은 3개국어) =====
 const DINOS = [
-  {name:"헌고앙고사우르스", id:"크기 최대·짧은 지속·주인공", size:10, dur:4, pitch:-2, hue:18, hero:true},
-  {name:"아파타사우르스",   id:"회전0 만능·지속 약함",     size:7,  dur:7, pitch:0,  hue:38},
-  {name:"안키루사우르스",   id:"지속 최대 방벽·크기 부족",  size:5,  dur:9, pitch:-1, hue:150},
-  {name:"보라키오사우르스", id:"긴 지속·약고음·무난",     size:6,  dur:8, pitch:1,  hue:120},
-  {name:"르토랍키벨",       id:"밸런스·약한 고음",         size:7,  dur:7, pitch:2,  hue:96},
-  {name:"데이니노쿠스",     id:"중저음 스페셜",           size:6,  dur:7, pitch:-3, hue:210},
-  {name:"케찹코아틀루스",   id:"중고음·비행·초경량(크2)",  size:2,  dur:10,pitch:5,  hue:275},
-  {name:"스테고오옹",       id:"저음 극단·(−)회전 필수",   size:7,  dur:5, pitch:-5, hue:245},
-  {name:"트리케루루",       id:"고음 극단·(+)회전 필수",   size:4,  dur:8, pitch:4,  hue:330},
+  {key:"hungo", size:10, dur:4, pitch:0,  hue:18, hero:true,
+    nm:{ko:"헌고앙고사우르스",en:"Hungoangosaurus",ja:"ハンゴアンゴサウルス"},
+    id:{ko:"근음 C·주인공·크기최대",en:"Root C · hero · max size",ja:"主音C・主人公・最大サイズ"}},
+  {key:"apata", size:7, dur:7, pitch:3, hue:38,
+    nm:{ko:"아파타사우르스",en:"Apatasaurus",ja:"アパタサウルス"},
+    id:{ko:"완전5도 G·만능·지속약",en:"Perfect 5th G · allrounder",ja:"完全5度G・万能・持続弱"}},
+  {key:"anky", size:5, dur:9, pitch:-2, hue:150,
+    nm:{ko:"안키루사우르스",en:"Ankylusaurus",ja:"アンキルサウルス"},
+    id:{ko:"저5도 G·지속 방벽",en:"Low 5th G · endurance wall",ja:"低5度G・持続の壁"}},
+  {key:"bora", size:6, dur:8, pitch:1, hue:120,
+    nm:{ko:"보라키오사우르스",en:"Borachiosaurus",ja:"ボラキオサウルス"},
+    id:{ko:"순한음 D·긴 지속",en:"Gentle D · long endurance",ja:"穏やかD・長い持続"}},
+  {key:"ruto", size:7, dur:7, pitch:2, hue:96,
+    nm:{ko:"르토랍키벨",en:"Rutorapkibel",ja:"ルトラプキベル"},
+    id:{ko:"장3도 E·밝은 색",en:"Major 3rd E · bright",ja:"長3度E・明るい色"}},
+  {key:"deini", size:6, dur:7, pitch:-1, hue:210,
+    nm:{ko:"데이니노쿠스",en:"Deininokus",ja:"デイニノクス"},
+    id:{ko:"단3도 A·어두운 색",en:"Minor 3rd A · dark",ja:"短3度A・暗い色"}},
+  {key:"coatl", size:2, dur:10, pitch:5, hue:275,
+    nm:{ko:"케찹코아틀루스",en:"Ketchupcoatlus",ja:"ケチャップコアトルス"},
+    id:{ko:"옥타브 C·비행·초경량",en:"Octave C · flyer · featherweight",ja:"オクターブC・飛行・超軽量"}},
+  {key:"stego", size:7, dur:5, pitch:-5, hue:245,
+    nm:{ko:"스테고오옹",en:"Stegooong",ja:"ステゴオーン"},
+    id:{ko:"저옥타브 C·저음극단",en:"Low octave C · bass extreme",ja:"低オクターブC・低音の極"}},
+  {key:"trike", size:4, dur:8, pitch:4, hue:330,
+    nm:{ko:"트리케루루",en:"Trikeruru",ja:"トリケルル"},
+    id:{ko:"고음 A·(+)회전",en:"High A · (+) rotation",ja:"高音A・(+)回転"}},
 ];
 const METEORS = [
-  {name:"저속-큰바위",     size:38, speed:32, rot:0,  prop:"딱딱"},
-  {name:"고속-회전체",     size:29, speed:41, rot:4,  prop:"말랑"},
-  {name:"역회전-얼음덩이", size:34, speed:37, rot:-4, prop:"차가움"},
-  {name:"균형-화염구",     size:32, speed:35, rot:2,  prop:"뜨거움"},
+  {size:38, speed:32, rot:0,  prop:"hard", nm:{ko:"저속-큰바위",en:"Slow Boulder",ja:"低速-大岩"}},
+  {size:29, speed:41, rot:4,  prop:"soft", nm:{ko:"고속-회전체",en:"Fast Spinner",ja:"高速-回転体"}},
+  {size:34, speed:37, rot:-4, prop:"cold", nm:{ko:"역회전-얼음덩이",en:"Reverse Ice",ja:"逆回転-氷塊"}},
+  {size:32, speed:35, rot:2,  prop:"hot",  nm:{ko:"균형-화염구",en:"Balanced Fireball",ja:"均衡-火炎球"}},
 ];
+const PROP={
+  hard:{ko:"딱딱",en:"Hard",ja:"硬い"}, soft:{ko:"말랑",en:"Soft",ja:"柔らかい"},
+  cold:{ko:"차가움",en:"Cold",ja:"冷たい"}, hot:{ko:"뜨거움",en:"Hot",ja:"熱い"},
+};
+
+// ===== 문자열 사전 =====
+const LANGS=['ko','en','ja'];
+const T={
+  ko:{
+    title:"운석 방어 판정기 — DINOSAUR: ROAR!!", kicker:"Meteor Defense · Judgment",
+    h1:"운석 방어 판정기", h1sub:"보고 · 듣고 · 세 축을 동시에 판정",
+    sub:"시트의 밸런스 수식을 그대로 옮겼습니다. 운석을 고르고 공룡을 탭하면(실제로 웁니다) 크기·지속력·회전 세 축이 자동 O/X 판정됩니다. ★헌고앙고사우르스는 주인공이라 고정, 나머지 5칸만 교체 가능(최대 6마리).",
+    stageH2:"무대 — 합창 파형 (높이 축)",
+    axSize:"크기", verbSize:"쌓는다", axDur:"지속력", verbDur:"버틴다", axPitch:"높이", verbPitch:"상쇄한다",
+    btnChorus:"▶ 합창 듣기", btnPenta:"🎵 5음계 (협화)", btnChroma:"🎵 크로매틱 (대조)",
+    btnNums:"수치 보기", btnReset:"주인공만 남기기",
+    leg1k:"세로 위치", leg1v:"<b>높이</b> · 위=고음(+)/아래=저음(−). 초록 띠 = 상쇄 안전지대(|회전+평균|≤4).",
+    leg2k:"두께", leg2v:"<b>크기</b> · 우렁찰수록 두껍게.",
+    leg3k:"길이", leg3v:"<b>지속력</b> · 오래 버틸수록 길게.",
+    leg4k:"▼ 표식", leg4v:"판정 막대의 검은 삼각형 = 운석이 요구하는 기준선. 채운 색이 여기 넘으면 O.",
+    rosterH2:"영입 후보 (9마리)",
+    footer:"프로토타입 · 높이=5음계 배치(헌고앙고=근음 C). 🎵 버튼으로 크로매틱과 비교 · 하모니(성질 보너스)는 아직 미적용.",
+    slot:(n,m)=>`슬롯 ${n} / ${m}`, slotFull:"슬롯 가득참 (최대 6)",
+    win:"방어 성공 — 세 축 모두 통과", failPre:"아직 못 막음 (", failPost:" 부족)",
+    nSum:"합", nReq:"요구", nAvg:"평균",
+    mSize:"크기", mSpeed:"속도", mRot:"회전", mReqDur:"요구지속",
+    dSize:"크기", dDur:"지속", dPitch:"높이",
+    avgPitch:"평균 높이", hi:"고음+", lo:"저음−", rotWord:"회전",
+  },
+  en:{
+    title:"Meteor Defense Judge — DINOSAUR: ROAR!!", kicker:"Meteor Defense · Judgment",
+    h1:"Meteor Defense Judge", h1sub:"See · hear · judge three axes at once",
+    sub:"The balance sheet's formulas, ported directly. Pick a meteor and tap dinosaurs (they really sing) — size, endurance and rotation are judged O/X automatically. ★Hungoangosaurus is the fixed hero; only the other 5 slots swap (max 6).",
+    stageH2:"Stage — chorus waveform (pitch axis)",
+    axSize:"Size", verbSize:"stack", axDur:"Endurance", verbDur:"hold", axPitch:"Pitch", verbPitch:"cancel",
+    btnChorus:"▶ Play chorus", btnPenta:"🎵 Pentatonic (consonant)", btnChroma:"🎵 Chromatic (contrast)",
+    btnNums:"Show numbers", btnReset:"Hero only",
+    leg1k:"Vertical", leg1v:"<b>Pitch</b> · up=high(+)/down=low(−). Green band = cancel safe zone (|rot+avg|≤4).",
+    leg2k:"Thickness", leg2v:"<b>Size</b> · louder = thicker.",
+    leg3k:"Length", leg3v:"<b>Endurance</b> · longer hold = longer.",
+    leg4k:"▼ Mark", leg4v:"Black triangle on the bar = the meteor's required line. Fill past it = O.",
+    rosterH2:"Recruits (9)",
+    footer:"Prototype · pitch = pentatonic layout (Hungoangosaurus = root C). Use 🎵 to compare with chromatic · harmony bonus not applied yet.",
+    slot:(n,m)=>`Slot ${n} / ${m}`, slotFull:"Slots full (max 6)",
+    win:"Defended — all three axes pass", failPre:"Not yet (", failPost:" short)",
+    nSum:"sum", nReq:"need", nAvg:"avg",
+    mSize:"size", mSpeed:"speed", mRot:"rot", mReqDur:"need-dur",
+    dSize:"size", dDur:"dur", dPitch:"pitch",
+    avgPitch:"avg pitch", hi:"high+", lo:"low−", rotWord:"rotation",
+  },
+  ja:{
+    title:"隕石防御判定機 — DINOSAUR: ROAR!!", kicker:"Meteor Defense · Judgment",
+    h1:"隕石防御判定機", h1sub:"見て・聴いて・3軸を同時に判定",
+    sub:"シートのバランス式をそのまま移植。隕石を選び、恐竜をタップすると（実際に鳴きます）大きさ・持続力・回転の3軸が自動でO/X判定されます。★ハンゴアンゴサウルスは主人公なので固定、残り5枠のみ交換可能（最大6匹）。",
+    stageH2:"ステージ — 合唱の波形（高さ軸）",
+    axSize:"大きさ", verbSize:"積む", axDur:"持続力", verbDur:"耐える", axPitch:"高さ", verbPitch:"相殺",
+    btnChorus:"▶ 合唱を聴く", btnPenta:"🎵 5音階（協和）", btnChroma:"🎵 クロマチック（対照）",
+    btnNums:"数値を表示", btnReset:"主人公だけ",
+    leg1k:"縦位置", leg1v:"<b>高さ</b> · 上=高音(+)/下=低音(−)。緑帯 = 相殺の安全地帯(|回転+平均|≤4)。",
+    leg2k:"太さ", leg2v:"<b>大きさ</b> · 大きいほど太く。",
+    leg3k:"長さ", leg3v:"<b>持続力</b> · 長く耐えるほど長く。",
+    leg4k:"▼ 印", leg4v:"判定バーの黒い三角 = 隕石が要求する基準線。塗りがこれを越えるとO。",
+    rosterH2:"仲間候補（9匹）",
+    footer:"プロトタイプ · 高さ=5音階配置（ハンゴアンゴ=主音C）。🎵でクロマチックと比較 · ハーモニー（性質ボーナス）は未適用。",
+    slot:(n,m)=>`枠 ${n} / ${m}`, slotFull:"枠が満杯（最大6）",
+    win:"防御成功 — 3軸すべて通過", failPre:"まだ防げない（", failPost:" 不足）",
+    nSum:"合計", nReq:"要求", nAvg:"平均",
+    mSize:"大きさ", mSpeed:"速度", mRot:"回転", mReqDur:"要求持続",
+    dSize:"大きさ", dDur:"持続", dPitch:"高さ",
+    avgPitch:"平均の高さ", hi:"高音+", lo:"低音−", rotWord:"回転",
+  },
+};
+
 const K = 1400, ROT_TOL = 4, MAX_SLOTS = 6;
 const SIZE_SCALE = 58, DUR_SCALE = 50;
 const S_MIN=2, S_MAX=10, D_MIN=4, D_MAX=10;
 const norm=(v,a,b)=>Math.max(0,Math.min(1,(v-a)/(b-a)));
 const color=(h,a=1)=>`hsla(${h} 46% 46% / ${a})`;
 
+let lang='ko';
 let curMeteor = 0;
-const selected = new Set([DINOS[0].name]);
+const selected = new Set([DINOS[0].key]);
 let showNums = false;
 
 const pitchToYRatio=p=>0.5-(p/5)*0.38;
 const sizeToAmp=(s,H)=>(0.42+norm(s,S_MIN,S_MAX)*0.9)*H*0.12;
 const durToLen=(d,W)=>(0.28+norm(d,D_MIN,D_MAX)*0.64)*W;
-let tuning='chromatic';            // 'chromatic'(1칸=반음) | 'whole'(1칸=온음)
-const BASE=261.63;                 // 높이 0 = C4(가온다)
-const stepSemi=()=>tuning==='chromatic'?1:2;
-const pitchToFreq=p=>BASE*Math.pow(2,(p*stepSemi())/12);
+let tuning='penta';
+const BASE=261.63;
+const PENTA=[0,2,4,7,9];
+const pentaSemi=deg=>PENTA[((deg%5)+5)%5]+12*Math.floor(deg/5);
+const pitchToFreq=p=>BASE*Math.pow(2,(tuning==='penta'?pentaSemi(p):p)/12);
 const sizeToGain=s=>0.10+norm(s,S_MIN,S_MAX)*0.34;
 const durToSec=d=>0.45+norm(d,D_MIN,D_MAX)*1.05;
 
+// ===== 오디오 =====
 let actx=null, master=null;
 function ensureAudio(){
   if(!actx){
     actx=new(window.AudioContext||window.webkitAudioContext)();
-    master=actx.createDynamicsCompressor(); // 합창이 겹쳐도 찢어지지 않게
+    master=actx.createDynamicsCompressor();
     master.threshold.value=-10; master.ratio.value=12; master.attack.value=0.003; master.release.value=0.25;
     master.connect(actx.destination);
   }
   return actx;
 }
-// 공룡 한 마리의 목소리를 t0에 재생 (gainScale: 합창 시 전체 볼륨 완화)
 function voice(ctx, d, t0, gainScale){
   const dur=durToSec(d.dur), freq=pitchToFreq(d.pitch), peak=sizeToGain(d.size)*gainScale;
   const osc=ctx.createOscillator(); osc.type="triangle"; osc.frequency.setValueAtTime(freq,t0);
@@ -214,26 +318,29 @@ function voice(ctx, d, t0, gainScale){
 function playCry(d){
   const ctx=ensureAudio(); if(ctx.state==="suspended")ctx.resume();
   voice(ctx, d, ctx.currentTime, 1);
-  pulse(d.name);
+  pulse(d.key);
 }
 function playChorus(){
   const ctx=ensureAudio(); if(ctx.state==="suspended")ctx.resume();
   const sel=selDinos(); if(!sel.length)return;
-  const scale=1/Math.sqrt(sel.length);   // 목소리가 많을수록 개별 볼륨 낮춰 균형
-  const t0=ctx.currentTime+0.03;          // 동시에 시작
+  const scale=1/Math.sqrt(sel.length);
+  const t0=ctx.currentTime+0.03;
   sel.forEach(d=>voice(ctx,d,t0,scale));
-  sel.forEach(d=>{pulses[d.name]={t:performance.now()};});
+  sel.forEach(d=>{pulses[d.key]={t:performance.now()};});
   requestAnimationFrame(animate);
   const b=document.getElementById('chorusBtn'); b.classList.remove('singing'); void b.offsetWidth; b.classList.add('singing');
 }
 
-const selDinos=()=>DINOS.filter(d=>selected.has(d.name));
+const selDinos=()=>DINOS.filter(d=>selected.has(d.key));
 const sum=(arr,k)=>arr.reduce((s,d)=>s+d[k],0);
+const shortName=nm=>nm.replace(/(사우르스|サウルス|saurus)$/i,'').replace(/(루스|ルス|lus)$/i,'');
 
+// ===== 무대 =====
 const stage=document.getElementById('stage'), sctx=stage.getContext('2d');
 let dpr=Math.min(window.devicePixelRatio||1,2), pulses={};
 function sizeStage(){const w=stage.clientWidth||600,h=Math.round(w*0.55);stage.width=w*dpr;stage.height=h*dpr;stage.style.height=h+"px";}
 function drawStage(){
+  const L=T[lang];
   const W=stage.width,H=stage.height; sctx.clearRect(0,0,W,H);
   sctx.fillStyle="rgba(255,253,246,.5)"; sctx.fillRect(0,0,W,H);
   const padL=44*dpr,padR=16*dpr,padT=14*dpr,padB=18*dpr;
@@ -251,12 +358,12 @@ function drawStage(){
   sctx.strokeStyle="rgba(70,60,51,.32)";sctx.lineWidth=1.3*dpr;
   sctx.beginPath();sctx.moveTo(x0,yMid);sctx.lineTo(x0+pW,yMid);sctx.stroke();
   sctx.fillStyle="rgba(139,125,107,.9)";sctx.font=`${11*dpr}px sans-serif`;sctx.textAlign="right";sctx.textBaseline="middle";
-  sctx.fillText("고음+",x0-8*dpr,y0+pH*0.08);sctx.fillText("0",x0-8*dpr,yMid);sctx.fillText("저음−",x0-8*dpr,y0+pH*0.92);
+  sctx.fillText(L.hi,x0-8*dpr,y0+pH*0.08);sctx.fillText("0",x0-8*dpr,yMid);sctx.fillText(L.lo,x0-8*dpr,y0+pH*0.92);
 
   const sel=selDinos(), now=performance.now();
   sel.forEach(d=>{
     const yc=y0+pitchToYRatio(d.pitch)*pH; let amp=sizeToAmp(d.size,pH); const len=durToLen(d.dur,pW);
-    const p=pulses[d.name]; if(p){const k=Math.max(0,1-(now-p.t)/450);amp*=(1+0.35*k);}
+    const p=pulses[d.key]; if(p){const k=Math.max(0,1-(now-p.t)/450);amp*=(1+0.35*k);}
     const wl=30*dpr;
     for(let pass=0;pass<2;pass++){
       sctx.beginPath();
@@ -272,7 +379,7 @@ function drawStage(){
     }
     sctx.fillStyle=color(d.hue,0.95);sctx.textAlign="left";sctx.textBaseline="bottom";
     sctx.font=`700 ${10*dpr}px sans-serif`;
-    sctx.fillText(d.name.replace("사우르스","").replace("코아틀루스","코아틀"),x0+2*dpr,yc-amp-3*dpr);
+    sctx.fillText(shortName(d.nm[lang]),x0+2*dpr,yc-amp-3*dpr);
   });
 
   const avg=sum(sel,'pitch')/sel.length;
@@ -281,11 +388,11 @@ function drawStage(){
   sctx.strokeStyle=ok?"rgba(95,155,100,.95)":"rgba(201,117,106,.95)";sctx.lineWidth=2.4*dpr;
   sctx.beginPath();sctx.moveTo(x0,yAvg);sctx.lineTo(x0+pW,yAvg);sctx.stroke();
   sctx.fillStyle=sctx.strokeStyle;sctx.textAlign="right";sctx.textBaseline="bottom";sctx.font=`800 ${11*dpr}px sans-serif`;
-  sctx.fillText("평균 높이",x0+pW-6*dpr,yAvg-4*dpr);
+  sctx.fillText(L.avgPitch,x0+pW-6*dpr,yAvg-4*dpr);
 }
 
 function renderJudge(){
-  const sel=selDinos(), m=METEORS[curMeteor];
+  const L=T[lang], sel=selDinos(), m=METEORS[curMeteor];
   const sizeSum=sum(sel,'size'), durSum=sum(sel,'dur');
   const reqDur=K/m.speed, avg=sum(sel,'pitch')/sel.length;
 
@@ -294,13 +401,13 @@ function renderJudge(){
   renderRot(m.rot, avg);
 
   const sOK=sizeSum>=m.size, dOK=durSum>=reqDur, rOK=Math.abs(m.rot+avg)<=ROT_TOL;
-  setOX('size', sOK, `합 ${sizeSum} / 요구 ${m.size}`);
-  setOX('dur',  dOK, `합 ${durSum} / 요구 ${reqDur.toFixed(1)}`);
-  setOX('rot',  rOK, `평균 ${avg.toFixed(1)} · |${m.rot}${avg>=0?'+':''}${avg.toFixed(1)}|=${Math.abs(m.rot+avg).toFixed(1)}`);
+  setOX('size', sOK, `${L.nSum} ${sizeSum} / ${L.nReq} ${m.size}`);
+  setOX('dur',  dOK, `${L.nSum} ${durSum} / ${L.nReq} ${reqDur.toFixed(1)}`);
+  setOX('rot',  rOK, `${L.nAvg} ${avg.toFixed(1)} · |${m.rot}${avg>=0?'+':''}${avg.toFixed(1)}|=${Math.abs(m.rot+avg).toFixed(1)}`);
 
   const all=sOK&&dOK&&rOK, t=document.getElementById('jtotal');
   t.className="jtotal "+(all?"ok":"no");
-  t.textContent=all?"방어 성공 — 세 축 모두 통과":"아직 못 막음 ("+[!sOK&&"크기",!dOK&&"지속력",!rOK&&"회전"].filter(Boolean).join("·")+" 부족)";
+  t.textContent=all?L.win:L.failPre+[!sOK&&L.axSize,!dOK&&L.axDur,!rOK&&L.rotWord].filter(Boolean).join("·")+L.failPost;
 }
 function fillBar(id, sel, key, scale, threshold){
   const bar=document.getElementById(id); bar.innerHTML="";
@@ -326,39 +433,47 @@ function setOX(ax, ok, note){
   document.getElementById('note-'+ax).textContent=note;
 }
 
+// ===== 렌더 (언어 반영해 다시 그림) =====
 const meteorsEl=document.getElementById('meteors');
-METEORS.forEach((m,i)=>{
-  const el=document.createElement('button'); el.className="meteor"+(i===0?" on":"");
-  el.innerHTML=`<div class="mn">${m.name} <span class="prop">${m.prop}</span></div>
-    <div class="ms">크기 ${m.size} · 속도 ${m.speed} · 회전 ${m.rot>=0?'+':''}${m.rot} · 요구지속 ${(K/m.speed).toFixed(1)}</div>`;
-  el.addEventListener('click',()=>{
-    curMeteor=i; [...meteorsEl.children].forEach((c,j)=>c.classList.toggle('on',j===i));
-    drawStage(); renderJudge();
+function renderMeteors(){
+  const L=T[lang]; meteorsEl.innerHTML="";
+  METEORS.forEach((m,i)=>{
+    const el=document.createElement('button'); el.className="meteor"+(i===curMeteor?" on":"");
+    el.innerHTML=`<div class="mn">${m.nm[lang]} <span class="prop">${PROP[m.prop][lang]}</span></div>
+      <div class="ms">${L.mSize} ${m.size} · ${L.mSpeed} ${m.speed} · ${L.mRot} ${m.rot>=0?'+':''}${m.rot} · ${L.mReqDur} ${(K/m.speed).toFixed(1)}</div>`;
+    el.addEventListener('click',()=>{
+      curMeteor=i; [...meteorsEl.children].forEach((c,j)=>c.classList.toggle('on',j===i));
+      drawStage(); renderJudge();
+    });
+    meteorsEl.appendChild(el);
   });
-  meteorsEl.appendChild(el);
-});
+}
 
 const roster=document.getElementById('roster');
-DINOS.forEach(d=>{
-  const el=document.createElement('button');
-  el.className="dino"+(d.hero?" hero on locked":"");
-  el.style.setProperty('--sel',color(d.hue,.9)); el.style.setProperty('--selbg',color(d.hue,.10));
-  el.innerHTML=`<span class="swatch" style="background:${color(d.hue,.9)}"></span>
-    <span class="nm">${d.hero?'★ ':''}${d.name}</span><span class="id">${d.id}</span>
-    <canvas width="220" height="70"></canvas>
-    <span class="nums">크기 ${d.size} · 지속 ${d.dur} · 높이 ${d.pitch>0?'+':''}${d.pitch}</span>`;
-  el.addEventListener('click',()=>{
-    if(d.hero){playCry(d);return;}
-    if(selected.has(d.name)){selected.delete(d.name);}
-    else{ if(selected.size>=MAX_SLOTS){flashSlot();return;} selected.add(d.name); }
-    el.classList.toggle('on',selected.has(d.name));
-    updateSlot(); playCry(d); drawStage(); renderJudge();
+function renderRoster(){
+  const L=T[lang]; roster.innerHTML="";
+  DINOS.forEach(d=>{
+    const on=selected.has(d.key);
+    const el=document.createElement('button');
+    el.className="dino"+(d.hero?" hero locked":"")+(on?" on":"");
+    el.style.setProperty('--sel',color(d.hue,.9)); el.style.setProperty('--selbg',color(d.hue,.10));
+    el.innerHTML=`<span class="swatch" style="background:${color(d.hue,.9)}"></span>
+      <span class="nm">${d.hero?'★ ':''}${d.nm[lang]}</span><span class="id">${d.id[lang]}</span>
+      <canvas width="220" height="70"></canvas>
+      <span class="nums">${L.dSize} ${d.size} · ${L.dDur} ${d.dur} · ${L.dPitch} ${d.pitch>0?'+':''}${d.pitch}</span>`;
+    el.addEventListener('click',()=>{
+      if(d.hero){playCry(d);return;}
+      if(selected.has(d.key)){selected.delete(d.key);}
+      else{ if(selected.size>=MAX_SLOTS){flashSlot();return;} selected.add(d.key); }
+      el.classList.toggle('on',selected.has(d.key));
+      updateSlot(); playCry(d); drawStage(); renderJudge();
+    });
+    roster.appendChild(el);
+    drawMini(el.querySelector('canvas'),d);
   });
-  roster.appendChild(el);
-  drawMini(el.querySelector('canvas'),d);
-});
-function updateSlot(){document.getElementById('slotinfo').textContent=`슬롯 ${selected.size} / ${MAX_SLOTS}`;}
-function flashSlot(){const s=document.getElementById('slotinfo');s.style.color="var(--miss)";s.textContent="슬롯 가득참 (최대 6)";setTimeout(()=>{s.style.color="";updateSlot();},1100);}
+}
+function updateSlot(){document.getElementById('slotinfo').textContent=T[lang].slot(selected.size,MAX_SLOTS);}
+function flashSlot(){const s=document.getElementById('slotinfo');s.style.color="var(--miss)";s.textContent=T[lang].slotFull;setTimeout(()=>{s.style.color="";updateSlot();},1100);}
 function drawMini(cv,d){
   const c=cv.getContext('2d'),w=cv.width=220*dpr,h=cv.height=70*dpr;cv.style.height="34px";c.clearRect(0,0,w,h);
   const yc=pitchToYRatio(d.pitch)*h,amp=(0.4+norm(d.size,S_MIN,S_MAX))*h*0.17,len=(0.3+norm(d.dur,D_MIN,D_MAX)*0.6)*w,wl=22*dpr;
@@ -371,25 +486,56 @@ function drawMini(cv,d){
   }
 }
 
-function pulse(n){pulses[n]={t:performance.now()};requestAnimationFrame(animate);}
+function pulse(k){pulses[k]={t:performance.now()};requestAnimationFrame(animate);}
 function animate(){drawStage();const now=performance.now();
   if(Object.values(pulses).some(p=>now-p.t<460))requestAnimationFrame(animate);else{pulses={};drawStage();}}
 
+// ===== 언어 적용 =====
+function setText(id,s){const e=document.getElementById(id);if(e)e.textContent=s;}
+function setHTML(id,s){const e=document.getElementById(id);if(e)e.innerHTML=s;}
+function applyLang(){
+  const L=T[lang];
+  document.documentElement.lang=lang;
+  document.title=L.title;
+  setText('kicker',L.kicker);
+  setText('h1main',L.h1); setText('h1sub',L.h1sub); setText('sub',L.sub);
+  setText('stageH2',L.stageH2);
+  setHTML('jl-size',`${L.axSize}<em>${L.verbSize}</em>`);
+  setHTML('jl-dur',`${L.axDur}<em>${L.verbDur}</em>`);
+  setHTML('jl-pitch',`${L.axPitch}<em>${L.verbPitch}</em>`);
+  setText('chorusBtn',L.btnChorus);
+  setText('tuneBtn', tuning==='penta'?L.btnPenta:L.btnChroma);
+  setText('numsBtn',L.btnNums);
+  setText('resetBtn',L.btnReset);
+  setText('leg1k',L.leg1k); setHTML('leg1v',L.leg1v);
+  setText('leg2k',L.leg2k); setHTML('leg2v',L.leg2v);
+  setText('leg3k',L.leg3k); setHTML('leg3v',L.leg3v);
+  setText('leg4k',L.leg4k); setHTML('leg4v',L.leg4v);
+  setText('rosterH2',L.rosterH2);
+  setText('footer',L.footer);
+  document.querySelectorAll('.langbtn').forEach(b=>b.classList.toggle('on',b.dataset.lang===lang));
+  renderMeteors(); renderRoster(); updateSlot(); renderJudge(); drawStage();
+}
+
+// ===== 이벤트 =====
+document.querySelectorAll('.langbtn').forEach(b=>{
+  b.addEventListener('click',()=>{ lang=b.dataset.lang; applyLang(); });
+});
 document.getElementById('tuneBtn').addEventListener('click',e=>{
-  tuning = tuning==='chromatic'?'whole':'chromatic';
-  e.target.textContent = tuning==='chromatic'?'🎵 크로매틱 (1칸=반음)':'🎵 온음 (1칸=온음)';
+  tuning = tuning==='penta'?'chromatic':'penta';
+  e.target.textContent = tuning==='penta'?T[lang].btnPenta:T[lang].btnChroma;
 });
 document.getElementById('chorusBtn').addEventListener('click',playChorus);
 document.getElementById('numsBtn').addEventListener('click',e=>{showNums=!showNums;document.body.classList.toggle('shownums',showNums);e.target.setAttribute('aria-pressed',showNums);});
 document.getElementById('resetBtn').addEventListener('click',()=>{
-  selected.clear(); selected.add(DINOS[0].name);
-  document.querySelectorAll('.dino').forEach((el,i)=>el.classList.toggle('on',DINOS[i].hero));
-  updateSlot();drawStage();renderJudge();
+  selected.clear(); selected.add(DINOS[0].key);
+  renderRoster(); updateSlot(); drawStage(); renderJudge();
 });
 window.addEventListener('resize',()=>{dpr=Math.min(window.devicePixelRatio||1,2);sizeStage();
   document.querySelectorAll('.dino canvas').forEach((cv,i)=>drawMini(cv,DINOS[i]));drawStage();});
 
-sizeStage(); updateSlot(); drawStage(); renderJudge();
+// ===== 부트 =====
+sizeStage(); applyLang();
 </script>
 </body>
 </html>
