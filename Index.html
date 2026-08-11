@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>운석 방어 판정기 — DINOSAUR: ROAR!!</title>
+<style>
+  :root{
+    --paper:#f6f1e4; --paper2:#efe7d4;
+    --ink:#463c33; --ink-soft:#8b7d6b; --line:#cbbfa6;
+    --hit:#5f9b64; --miss:#c9756a; --band:#7fae7a;
+    --shadow:rgba(70,60,51,.12);
+  }
+  *{box-sizing:border-box} html,body{margin:0}
+  body{
+    background:radial-gradient(120% 80% at 50% -10%, #fbf7ec 0%, var(--paper) 55%, var(--paper2) 100%);
+    color:var(--ink);
+    font-family:-apple-system,"Hiragino Maru Gothic ProN","Apple SD Gothic Neo","Segoe UI",system-ui,sans-serif;
+    min-height:100vh;padding:22px 16px 40px;
+  }
+  .wrap{max-width:1060px;margin:0 auto}
+  .langbar{display:flex;gap:6px;justify-content:flex-end;margin-bottom:8px}
+  .langbtn{appearance:none;border:1px solid var(--line);background:var(--paper);border-radius:999px;
+    padding:4px 11px;font-size:11.5px;font-weight:700;color:var(--ink-soft);cursor:pointer;transition:.14s}
+  .langbtn.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .kicker{font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:var(--ink-soft);font-weight:700;margin:0 0 4px}
+  h1{margin:0;font-size:25px;font-weight:800;letter-spacing:-.01em;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  h1 small{font-size:13px;font-weight:600;color:var(--ink-soft)}
+  .sub{margin:8px 0 0;color:var(--ink-soft);font-size:13.5px;line-height:1.6;max-width:66ch}
+
+  .meteors{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:16px}
+  @media(min-width:640px){.meteors{grid-template-columns:repeat(4,1fr)}}
+  .meteor{border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.5);
+    padding:10px 12px;cursor:pointer;text-align:left;transition:.15s;position:relative}
+  .meteor:hover{transform:translateY(-2px)}
+  .meteor.on{border-color:var(--ink);background:var(--ink);color:var(--paper);box-shadow:0 8px 20px -12px var(--shadow)}
+  .meteor .mn{font-size:13px;font-weight:800;display:flex;align-items:center;gap:6px}
+  .meteor .ms{font-size:10.5px;color:var(--ink-soft);margin-top:6px;display:none}
+  .meteor.on .ms{color:rgba(246,241,228,.75)}
+  body.shownums .meteor .ms{display:block}
+  .prop{display:inline-block;border-radius:999px;padding:0 7px;font-size:10px;font-weight:800;background:var(--paper2);color:var(--ink)}
+  .meteor.on .prop{background:rgba(246,241,228,.2);color:var(--paper)}
+
+  .layout{display:grid;grid-template-columns:1fr;gap:16px;margin-top:14px}
+  @media(min-width:860px){.layout{grid-template-columns:1.18fr .82fr}}
+  .card{background:rgba(255,253,246,.72);border:1px solid var(--line);border-radius:18px;
+    box-shadow:0 10px 26px -18px var(--shadow), inset 0 1px 0 rgba(255,255,255,.6);padding:16px}
+  h2{margin:0 0 10px;font-size:14px;font-weight:800;display:flex;align-items:center;gap:8px}
+  h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--ink);opacity:.5}
+  canvas{width:100%;height:auto;display:block;border-radius:12px;touch-action:manipulation}
+
+  .judge{margin-top:14px;display:flex;flex-direction:column;gap:11px}
+  .jrow{display:grid;grid-template-columns:82px 1fr auto;gap:10px;align-items:center}
+  .jlabel{font-size:12.5px;font-weight:800}
+  .jlabel em{display:block;font-style:normal;font-size:10px;color:var(--ink-soft);font-weight:600}
+  .jbar{position:relative;height:18px;background:var(--paper2);border-radius:7px;overflow:hidden;display:flex;box-shadow:inset 0 1px 2px rgba(70,60,51,.08)}
+  .seg{height:100%;transition:width .2s ease}
+  .mark{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);z-index:3}
+  .mark::after{content:"";position:absolute;top:-4px;left:-3px;border:4px solid transparent;border-top-color:var(--ink)}
+  .jres{display:flex;align-items:center;gap:7px;min-width:34px;justify-content:flex-end}
+  .ox{font-size:15px;font-weight:900;width:20px;text-align:center}
+  .ox.o{color:var(--hit)} .ox.x{color:var(--miss)}
+  .jnote{font-size:10.5px;color:var(--ink-soft);font-weight:600;display:none;white-space:nowrap}
+  body.shownums .jnote{display:inline}
+  .rotaxis{position:relative;height:18px;border-radius:7px;background:var(--paper2);overflow:hidden}
+  .rotsafe{position:absolute;top:0;bottom:0;background:rgba(127,174,122,.32)}
+  .rotmid{position:absolute;top:0;bottom:0;width:1px;left:50%;background:rgba(70,60,51,.3)}
+  .rotdot{position:absolute;top:50%;width:11px;height:11px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .jtotal{margin-top:5px;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:800;text-align:center;background:var(--paper2);color:var(--ink-soft)}
+  .jtotal.ok{background:rgba(95,155,100,.16);color:#3f6f44}
+  .jtotal.no{background:rgba(201,117,106,.14);color:#a04b41}
+
+  .harmony{margin-top:12px;border:1px dashed var(--line);border-radius:12px;padding:10px 12px}
+  .harmony .htitle{font-size:12px;font-weight:800;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+  .harmony .htitle::before{content:"♪";color:var(--ink-soft)}
+  .harmony .hrow{display:flex;gap:8px;font-size:12px;margin-bottom:3px}
+  .harmony .hk{font-weight:800;flex:0 0 66px;color:var(--ink)}
+  .harmony .hv{color:var(--ink-soft);font-weight:600;letter-spacing:.02em}
+  .hstatus{margin-top:6px;font-weight:700;font-size:11.5px;border-radius:7px;padding:3px 9px;display:inline-block}
+  .hstatus.good{background:rgba(95,155,100,.16);color:#3f6f44}
+  .hstatus.warn{background:rgba(201,117,106,.16);color:#a04b41}
+
+  .controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  .toggle{appearance:none;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;color:var(--ink);cursor:pointer;transition:.15s}
+  .toggle[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .toggle.primary{background:#a4623f;color:var(--paper);border-color:#8f5334;font-weight:800}
+  .toggle.primary:hover{background:#93583a}
+  .toggle.primary.singing{animation:sing .5s ease}
+  @keyframes sing{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
+
+  .legend{margin-top:14px;font-size:11.5px;color:var(--ink-soft);line-height:1.7;border-top:1px dashed var(--line);padding-top:11px}
+  .legend b{color:var(--ink)} .legend .row{display:flex;gap:7px} .legend .row span:first-child{flex:0 0 66px;color:var(--ink);font-weight:700}
+
+  .roster{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .dino{border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.5);padding:9px 10px 10px;cursor:pointer;text-align:left;transition:.13s;display:flex;flex-direction:column;gap:5px;position:relative;overflow:hidden}
+  .dino:hover{transform:translateY(-2px)}
+  .dino.on{border-color:var(--sel);background:var(--selbg)}
+  .dino.hero{outline:1.5px dashed var(--line)}
+  .dino.newbie{outline:1.5px dotted #a4623f}
+  .dino.locked{cursor:default}
+  .dino .nm{font-size:12px;font-weight:800;line-height:1.15}
+  .dino .id{font-size:10px;color:var(--ink-soft);font-weight:600;line-height:1.25}
+  .dino canvas{height:34px}
+  .dino .nums{font-size:10px;color:var(--ink-soft);font-weight:600;display:none}
+  body.shownums .dino .nums{display:block}
+  .swatch{position:absolute;top:9px;right:9px;width:9px;height:9px;border-radius:50%}
+  .slotinfo{font-size:11px;color:var(--ink-soft);font-weight:700;margin:0 0 9px}
+  footer{margin-top:20px;font-size:11.5px;color:var(--ink-soft);line-height:1.6;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="langbar" id="langbar">
+    <button class="langbtn" data-lang="ko">한국어</button>
+    <button class="langbtn" data-lang="en">English</button>
+    <button class="langbtn" data-lang="ja">日本語</button>
+  </div>
+
+  <p class="kicker" id="kicker">Meteor Defense · Judgment</p>
+  <h1><span id="h1main"></span> <small id="h1sub"></small></h1>
+  <p class="sub" id="sub"></p>
+
+  <div class="meteors" id="meteors"></div>
+
+  <div class="layout">
+    <section class="card">
+      <h2><span class="dot"></span><span id="stageH2"></span></h2>
+      <canvas id="stage" width="600" height="330"></canvas>
+
+      <div class="judge">
+        <div class="jrow">
+          <div class="jlabel" id="jl-size"></div>
+          <div class="jbar" id="bar-size"></div>
+          <div class="jres"><span class="ox" id="ox-size">–</span><span class="jnote" id="note-size"></span></div>
+        </div>
+        <div class="jrow">
+          <div class="jlabel" id="jl-dur"></div>
+          <div class="jbar" id="bar-dur"></div>
+          <div class="jres"><span class="ox" id="ox-dur">–</span><span class="jnote" id="note-dur"></span></div>
+        </div>
+        <div class="jrow">
+          <div class="jlabel" id="jl-pitch"></div>
+          <div class="rotaxis" id="bar-rot"><div class="rotsafe" id="rotsafe"></div><div class="rotmid"></div><div class="rotdot" id="rotdot"></div></div>
+          <div class="jres"><span class="ox" id="ox-rot">–</span><span class="jnote" id="note-rot"></span></div>
+        </div>
+        <div class="jtotal" id="jtotal"></div>
+      </div>
+
+      <div class="harmony" id="harmony">
+        <div class="htitle" id="hTitle"></div>
+        <div class="hrow"><span class="hk" id="hk-notes"></span><span class="hv" id="hv-notes"></span></div>
+        <div class="hrow"><span class="hk" id="hk-triad"></span><span class="hv" id="hv-triad"></span></div>
+        <div class="hstatus" id="hstatus"></div>
+      </div>
+
+      <div class="controls">
+        <button class="toggle primary" id="chorusBtn"></button>
+        <button class="toggle" id="tuneBtn"></button>
+        <button class="toggle" id="numsBtn" aria-pressed="false"></button>
+        <button class="toggle" id="resetBtn"></button>
+      </div>
+
+      <div class="legend">
+        <div class="row"><span id="leg1k"></span><span id="leg1v"></span></div>
+        <div class="row"><span id="leg2k"></span><span id="leg2v"></span></div>
+        <div class="row"><span id="leg3k"></span><span id="leg3v"></span></div>
+        <div class="row"><span id="leg4k"></span><span id="leg4v"></span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><span class="dot"></span><span id="rosterH2"></span></h2>
+      <p class="slotinfo" id="slotinfo"></p>
+      <div class="roster" id="roster"></div>
+    </section>
+  </div>
+
+  <footer id="footer"></footer>
+</div>
+
+<script>
+// ===== 데이터 =====
+// pitch = 게임 높이값(회전 판정용). note = 음(반음, 소리·하모니용, 없으면 pitch를 5음계로 읽음)
+const DINOS = [
+  {key:"hungo", size:10, dur:4, pitch:0,  hue:18, hero:true, inst:"timpani",
+    nm:{ko:"헌고앙고사우르스",en:"Hungoangosaurus",ja:"ハンゴアンゴサウルス"},
+    id:{ko:"근음 C·주인공·크기최대",en:"Root C · hero · max size",ja:"主音C・主人公・最大サイズ"}},
+  {key:"apata", size:7, dur:7, pitch:3, hue:38, inst:"piano",
+    nm:{ko:"아파타사우르스",en:"Apatasaurus",ja:"アパタサウルス"},
+    id:{ko:"완전5도 G·만능·지속약",en:"Perfect 5th G · allrounder",ja:"完全5度G・万能・持続弱"}},
+  {key:"anky", size:5, dur:9, pitch:-2, hue:150, inst:"cello",
+    nm:{ko:"안키루사우르스",en:"Ankylusaurus",ja:"アンキルサウルス"},
+    id:{ko:"저5도 G·지속 방벽",en:"Low 5th G · endurance wall",ja:"低5度G・持続の壁"}},
+  {key:"bora", size:6, dur:8, pitch:1, hue:120, inst:"viola",
+    nm:{ko:"보라키오사우르스",en:"Borachiosaurus",ja:"ボラキオサウルス"},
+    id:{ko:"순한음 D·긴 지속",en:"Gentle D · long endurance",ja:"穏やかD・長い持続"}},
+  {key:"ruto", size:7, dur:7, pitch:2, hue:96, inst:"guitar",
+    nm:{ko:"르토랍키벨",en:"Rutorapkibel",ja:"ルトラプキベル"},
+    id:{ko:"장3도 E·밝은 색",en:"Major 3rd E · bright",ja:"長3度E・明るい色"}},
+  {key:"deini", size:6, dur:7, pitch:-1, hue:210, inst:"bassoon",
+    nm:{ko:"데이니노쿠스",en:"Deininokus",ja:"デイニノクス"},
+    id:{ko:"단3도 A·어두운 색",en:"Minor 3rd A · dark",ja:"短3度A・暗い色"}},
+  {key:"coatl", size:2, dur:10, pitch:5, hue:275, inst:"piccolo",
+    nm:{ko:"케찹코아틀루스",en:"Ketchupcoatlus",ja:"ケチャップコアトルス"},
+    id:{ko:"옥타브 C·비행·초경량",en:"Octave C · flyer · featherweight",ja:"オクターブC・飛行・超軽量"}},
+  {key:"stego", size:7, dur:5, pitch:-5, hue:245, inst:"marimba",
+    nm:{ko:"스테고오옹",en:"Stegooong",ja:"ステゴオーン"},
+    id:{ko:"저옥타브 C·저음극단",en:"Low octave C · bass extreme",ja:"低オクターブC・低音の極"}},
+  {key:"trike", size:4, dur:8, pitch:4, hue:330, inst:"violin",
+    nm:{ko:"트리케루루",en:"Trikeruru",ja:"トリケルル"},
+    id:{ko:"고음 A·(+)회전",en:"High A · (+) rotation",ja:"高音A・(+)回転"}},
+  // === 신규 (음을 직접 물림) ===
+  {key:"prex", size:8, dur:8, pitch:2, note:5, hue:0, newbie:true, inst:"horn",
+    nm:{ko:"피라노사우르스",en:"Pyranosaurus",ja:"ピラノサウルス"},
+    id:{ko:"F음·신규·새 3화음 개방",en:"Note F · new · unlocks triads",ja:"F音・新規・新和音を開放"}},
+  {key:"dilo", size:8, dur:4, pitch:3, note:11, hue:190, newbie:true, inst:"pizz",
+    nm:{ko:"돌로포사우루스",en:"Dilophosaurus",ja:"ドロフォサウルス"},
+    id:{ko:"B음·신규·G장/E단 개방",en:"Note B · new · unlocks G maj/E min",ja:"B音・新規・G長/E短を開放"}},
+];
+const METEORS = [
+  {size:38, speed:32, rot:0,  prop:"hard", nm:{ko:"저속-큰바위",en:"Slow Boulder",ja:"低速-大岩"}},
+  {size:29, speed:41, rot:4,  prop:"soft", nm:{ko:"고속-회전체",en:"Fast Spinner",ja:"高速-回転体"}},
+  {size:34, speed:37, rot:-4, prop:"cold", nm:{ko:"역회전-얼음덩이",en:"Reverse Ice",ja:"逆回転-氷塊"}},
+  {size:32, speed:35, rot:2,  prop:"hot",  nm:{ko:"균형-화염구",en:"Balanced Fireball",ja:"均衡-火炎球"}},
+];
+const PROP={
+  hard:{ko:"딱딱",en:"Hard",ja:"硬い"}, soft:{ko:"말랑",en:"Soft",ja:"柔らかい"},
+  cold:{ko:"차가움",en:"Cold",ja:"冷たい"}, hot:{ko:"뜨거움",en:"Hot",ja:"熱い"},
+};
+
+// ===== 문자열 사전 =====
+const LANGS=['ko','en','ja'];
+const T={
+  ko:{
+    title:"운석 방어 판정기 — DINOSAUR: ROAR!!", kicker:"Meteor Defense · Judgment",
+    h1:"운석 방어 판정기", h1sub:"보고 · 듣고 · 세 축을 동시에 판정",
+    sub:"5음계 배치에 신규 2마리(P-rex=F, 돌로포=B)를 넣었습니다. 공룡을 탭하면 웁니다. F는 F장·D단을, B는 딸림화음 G장·E단을 엽니다. 대신 F–E 반음, B–C 반음·B–F 트라이톤 충돌이 생겨요. 헌고앙고(C)는 고정이라 돌로포는 늘 B–C로 부딪힙니다. 하모니 패널에서 확인하세요.",
+    stageH2:"무대 — 합창 파형 (높이 축)",
+    axSize:"크기", verbSize:"쌓는다", axDur:"지속력", verbDur:"버틴다", axPitch:"높이", verbPitch:"상쇄한다",
+    btnChorus:"▶ 합창 듣기", btnPenta:"🎵 5음계 (협화)", btnChroma:"🎵 크로매틱 (대조)",
+    btnNums:"수치 보기", btnReset:"주인공만 남기기",
+    leg1k:"세로 위치", leg1v:"<b>높이</b> · 위=고음(+)/아래=저음(−). 초록 띠 = 상쇄 안전지대(|회전+평균|≤4).",
+    leg2k:"두께", leg2v:"<b>크기</b> · 우렁찰수록 두껍게.",
+    leg3k:"길이", leg3v:"<b>지속력</b> · 오래 버틸수록 길게.",
+    leg4k:"▼ 표식", leg4v:"판정 막대의 검은 삼각형 = 운석이 요구하는 기준선. 채운 색이 여기 넘으면 O.",
+    rosterH2:"영입 후보 (11마리)",
+    footer:"프로토타입 · 신규 P-rex(F)·돌로포(G) 추가. 하모니 패널=선택 조합의 음/화음/충돌 실시간 분석.",
+    slot:(n,m)=>`슬롯 ${n} / ${m}`, slotFull:"슬롯 가득참 (최대 6)",
+    win:"방어 성공 — 세 축 모두 통과", failPre:"아직 못 막음 (", failPost:" 부족)",
+    nSum:"합", nReq:"요구", nAvg:"평균",
+    mSize:"크기", mSpeed:"속도", mRot:"회전", mReqDur:"요구지속",
+    dSize:"크기", dDur:"지속", dPitch:"높이",
+    avgPitch:"평균 높이", hi:"고음+", lo:"저음−", rotWord:"회전",
+    harmTitle:"하모니 분석", harmNotes:"음", harmTriad:"완성 화음", harmNone:"없음",
+    harmClash:"충돌", harmConsonant:"모두 협화 (불협 0)", maj:"장", min:"단",
+  },
+  en:{
+    title:"Meteor Defense Judge — DINOSAUR: ROAR!!", kicker:"Meteor Defense · Judgment",
+    h1:"Meteor Defense Judge", h1sub:"See · hear · judge three axes at once",
+    sub:"Two new dinos on the pentatonic layout (P-rex=F, Dilopho=B). Tap dinosaurs to hear them. F unlocks F maj/D min; B unlocks the dominant G maj/E min. Costs: F–E semitone, B–C semitone & B–F tritone clashes. Hungoango(C) is fixed, so Dilopho always clashes B–C. Watch the harmony panel.",
+    stageH2:"Stage — chorus waveform (pitch axis)",
+    axSize:"Size", verbSize:"stack", axDur:"Endurance", verbDur:"hold", axPitch:"Pitch", verbPitch:"cancel",
+    btnChorus:"▶ Play chorus", btnPenta:"🎵 Pentatonic (consonant)", btnChroma:"🎵 Chromatic (contrast)",
+    btnNums:"Show numbers", btnReset:"Hero only",
+    leg1k:"Vertical", leg1v:"<b>Pitch</b> · up=high(+)/down=low(−). Green band = cancel safe zone (|rot+avg|≤4).",
+    leg2k:"Thickness", leg2v:"<b>Size</b> · louder = thicker.",
+    leg3k:"Length", leg3v:"<b>Endurance</b> · longer hold = longer.",
+    leg4k:"▼ Mark", leg4v:"Black triangle on the bar = the meteor's required line. Fill past it = O.",
+    rosterH2:"Recruits (11)",
+    footer:"Prototype · new P-rex(F) & Dilopho(G) added. Harmony panel = live notes/triads/clash analysis of your pick.",
+    slot:(n,m)=>`Slot ${n} / ${m}`, slotFull:"Slots full (max 6)",
+    win:"Defended — all three axes pass", failPre:"Not yet (", failPost:" short)",
+    nSum:"sum", nReq:"need", nAvg:"avg",
+    mSize:"size", mSpeed:"speed", mRot:"rot", mReqDur:"need-dur",
+    dSize:"size", dDur:"dur", dPitch:"pitch",
+    avgPitch:"avg pitch", hi:"high+", lo:"low−", rotWord:"rotation",
+    harmTitle:"Harmony", harmNotes:"Notes", harmTriad:"Triads", harmNone:"none",
+    harmClash:"Clash", harmConsonant:"all consonant", maj:"maj", min:"min",
+  },
+  ja:{
+    title:"隕石防御判定機 — DINOSAUR: ROAR!!", kicker:"Meteor Defense · Judgment",
+    h1:"隕石防御判定機", h1sub:"見て・聴いて・3軸を同時に判定",
+    sub:"5音階配置に新規2匹（P-rex=F、ドロフォ=B）を追加。恐竜をタップで鳴きます。FはF長・D短を、Bは属和音G長・E短を開きます。代わりにF–E半音、B–C半音・B–Fトライトーンの衝突が生じます。ハンゴアンゴ(C)は固定なのでドロフォは常にB–Cでぶつかります。ハーモニー欄で確認を。",
+    stageH2:"ステージ — 合唱の波形（高さ軸）",
+    axSize:"大きさ", verbSize:"積む", axDur:"持続力", verbDur:"耐える", axPitch:"高さ", verbPitch:"相殺",
+    btnChorus:"▶ 合唱を聴く", btnPenta:"🎵 5音階（協和）", btnChroma:"🎵 クロマチック（対照）",
+    btnNums:"数値を表示", btnReset:"主人公だけ",
+    leg1k:"縦位置", leg1v:"<b>高さ</b> · 上=高音(+)/下=低音(−)。緑帯 = 相殺の安全地帯(|回転+平均|≤4)。",
+    leg2k:"太さ", leg2v:"<b>大きさ</b> · 大きいほど太く。",
+    leg3k:"長さ", leg3v:"<b>持続力</b> · 長く耐えるほど長く。",
+    leg4k:"▼ 印", leg4v:"判定バーの黒い三角 = 隕石が要求する基準線。塗りがこれを越えるとO。",
+    rosterH2:"仲間候補（11匹）",
+    footer:"プロトタイプ · 新規 P-rex(F)・ドロフォ(G)を追加。ハーモニー欄=選択の音/和音/衝突をリアルタイム分析。",
+    slot:(n,m)=>`枠 ${n} / ${m}`, slotFull:"枠が満杯（最大6）",
+    win:"防御成功 — 3軸すべて通過", failPre:"まだ防げない（", failPost:" 不足）",
+    nSum:"合計", nReq:"要求", nAvg:"平均",
+    mSize:"大きさ", mSpeed:"速度", mRot:"回転", mReqDur:"要求持続",
+    dSize:"大きさ", dDur:"持続", dPitch:"高さ",
+    avgPitch:"平均の高さ", hi:"高音+", lo:"低音−", rotWord:"回転",
+    harmTitle:"ハーモニー分析", harmNotes:"音", harmTriad:"完成和音", harmNone:"なし",
+    harmClash:"衝突", harmConsonant:"すべて協和（不協0）", maj:"メジャー", min:"マイナー",
+  },
+};
+
+const K = 1400, ROT_TOL = 4, MAX_SLOTS = 6;
+const SIZE_SCALE = 58, DUR_SCALE = 50;
+const S_MIN=2, S_MAX=10, D_MIN=4, D_MAX=10;
+const NOTE_NAMES=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const norm=(v,a,b)=>Math.max(0,Math.min(1,(v-a)/(b-a)));
+const color=(h,a=1)=>`hsla(${h} 46% 46% / ${a})`;
+
+let lang='ko';
+let curMeteor = 0;
+const selected = new Set([DINOS[0].key]);
+let showNums = false;
+
+const pitchToYRatio=p=>0.5-(p/5)*0.38;
+const sizeToAmp=(s,H)=>(0.42+norm(s,S_MIN,S_MAX)*0.9)*H*0.12;
+const durToLen=(d,W)=>(0.28+norm(d,D_MIN,D_MAX)*0.64)*W;
+let tuning='penta';
+const BASE=261.63;
+const PENTA=[0,2,4,7,9];
+const pentaSemi=deg=>PENTA[((deg%5)+5)%5]+12*Math.floor(deg/5);
+// 음(반음): note가 있으면 그 값, 없으면 pitch를 5음계/크로매틱으로 읽음
+const semiOf=d => d.note!==undefined ? d.note : (tuning==='penta'?pentaSemi(d.pitch):d.pitch);
+const sizeToGain=s=>0.10+norm(s,S_MIN,S_MAX)*0.34;
+const VOICE_LEN=1.5;  // 울음소리 실제 재생 길이 배율 (스탯·판정과 무관, 오디오 전용 손잡이)
+const durToSec=d=>(0.45+norm(d,D_MIN,D_MAX)*1.05)*VOICE_LEN;
+
+// ===== 오디오 =====
+let actx=null, master=null;
+function ensureAudio(){
+  if(!actx){
+    actx=new(window.AudioContext||window.webkitAudioContext)();
+    master=actx.createDynamicsCompressor();
+    master.threshold.value=-10; master.ratio.value=12; master.attack.value=0.003; master.release.value=0.25;
+    master.connect(actx.destination);
+  }
+  return actx;
+}
+// 악기 = "가족(합성 방식) + 파라미터". 11마리가 5개 가족을 공유 → 새 악기는 한 줄만 추가.
+// type: struck(때림) / bowed(활) / wind(관) / key(건반·뜯음) / brass(금관)
+const INSTRUMENTS={
+  timpani:{type:"struck", wave:"sine",     ring:2.0, drop:0.94, noise:0.55, cut:520},  // 헌고앙고
+  marimba:{type:"struck", wave:"triangle", ring:0.8, drop:1,    noise:0.35, cut:1100, oct:0.3}, // 스테고
+  pizz:   {type:"struck", wave:"sawtooth", ring:0.6, drop:1,    noise:0.45, cut:900},  // 돌로포(피치카토)
+  cello:  {type:"bowed",  cut:650,  vibR:4.8, vibD:0.007, trim:0.55},  // 안키
+  viola:  {type:"bowed",  cut:1050, vibR:5.4, vibD:0.008, trim:0.55},  // 보라
+  violin: {type:"bowed",  cut:1900, vibR:6.2, vibD:0.010, trim:0.5},   // 트리케
+  bassoon:{type:"wind",   wave:"square",   cut:680,  breath:0.14, trim:0.5},   // 데이니
+  piccolo:{type:"wind",   wave:"triangle", cut:2800, breath:0.30, trim:0.7},   // 케찹
+  piano:  {type:"key",    ring:1.7, bright:1,   pluck:0.18},  // 아파타
+  guitar: {type:"key",    ring:0.95,bright:0.7, pluck:0.42},  // 르토
+  horn:   {type:"brass",  cut:1000, trim:0.5},                // 피라노
+};
+const INST_LABEL={
+  timpani:{ko:"팀파니",en:"Timpani",ja:"ティンパニ"}, marimba:{ko:"베이스 마림바",en:"Bass Marimba",ja:"バスマリンバ"},
+  pizz:{ko:"피치카토 베이스",en:"Pizz. Bass",ja:"ピチカート"}, cello:{ko:"첼로",en:"Cello",ja:"チェロ"},
+  viola:{ko:"비올라",en:"Viola",ja:"ヴィオラ"}, violin:{ko:"바이올린",en:"Violin",ja:"ヴァイオリン"},
+  bassoon:{ko:"바순",en:"Bassoon",ja:"ファゴット"}, piccolo:{ko:"피콜로",en:"Piccolo",ja:"ピッコロ"},
+  piano:{ko:"피아노",en:"Piano",ja:"ピアノ"}, guitar:{ko:"기타",en:"Guitar",ja:"ギター"},
+  horn:{ko:"프렌치 호른",en:"French Horn",ja:"ホルン"},
+};
+const freqOf=d=>BASE*Math.pow(2,semiOf(d)/12);
+
+// -- 가족별 합성 --
+function synStruck(ctx,d,t0,gs,P){
+  const ring=durToSec(d.dur)*(P.ring||1), f=freqOf(d), peak=sizeToGain(d.size)*gs*1.2;
+  const osc=ctx.createOscillator(); osc.type=P.wave;
+  osc.frequency.setValueAtTime(f*(P.drop<1?1.05:1),t0);
+  if(P.drop<1) osc.frequency.exponentialRampToValueAtTime(f*P.drop,t0+0.10);
+  const g=ctx.createGain();
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.exponentialRampToValueAtTime(peak,t0+0.006);   // 즉각 타격
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+ring);  // 유지 없이 링아웃
+  const lp=ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=P.cut;
+  osc.connect(g).connect(lp).connect(master);
+  osc.start(t0); osc.stop(t0+ring+0.05);
+  if(P.oct){                                            // 마림바 옥타브 배음
+    const o2=ctx.createOscillator(); o2.type=P.wave; o2.frequency.setValueAtTime(f*2,t0);
+    const g2=ctx.createGain(); g2.gain.setValueAtTime(0.0001,t0);
+    g2.gain.exponentialRampToValueAtTime(peak*P.oct,t0+0.006);
+    g2.gain.exponentialRampToValueAtTime(0.0001,t0+ring*0.5);
+    o2.connect(g2).connect(lp); o2.start(t0); o2.stop(t0+ring);
+  }
+  if(P.noise) burst(ctx,t0,peak*P.noise,Math.min(400,P.cut),0.06); // 말렛/뜯는 "툭"
+}
+function synBowed(ctx,d,t0,gs,P){
+  const dur=durToSec(d.dur), f=freqOf(d), peak=sizeToGain(d.size)*gs*(P.trim||1);
+  const osc=ctx.createOscillator(); osc.type="sawtooth"; osc.frequency.setValueAtTime(f,t0);
+  const lfo=ctx.createOscillator(); lfo.type="sine"; lfo.frequency.value=P.vibR;
+  const lg=ctx.createGain(); lg.gain.value=f*P.vibD; lfo.connect(lg).connect(osc.frequency);
+  const g=ctx.createGain();
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.exponentialRampToValueAtTime(peak,t0+0.09);    // 느린 활 어택
+  g.gain.setValueAtTime(peak,t0+dur*0.6);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  const lp=ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=P.cut;
+  osc.connect(g).connect(lp).connect(master);
+  osc.start(t0); lfo.start(t0); osc.stop(t0+dur+0.05); lfo.stop(t0+dur+0.05);
+}
+function synWind(ctx,d,t0,gs,P){
+  const dur=durToSec(d.dur), f=freqOf(d), peak=sizeToGain(d.size)*gs*(P.trim||1);
+  const osc=ctx.createOscillator(); osc.type=P.wave; osc.frequency.setValueAtTime(f,t0);
+  const g=ctx.createGain();
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.exponentialRampToValueAtTime(peak,t0+0.05);
+  g.gain.setValueAtTime(peak,t0+dur*0.55);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  const lp=ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=P.cut;
+  osc.connect(g).connect(lp).connect(master);
+  osc.start(t0); osc.stop(t0+dur+0.05);
+  if(P.breath){                                         // 관악 숨소리
+    const nb=ctx.createBuffer(1,Math.max(1,(ctx.sampleRate*dur)|0),ctx.sampleRate);
+    const nd=nb.getChannelData(0); for(let i=0;i<nd.length;i++) nd[i]=Math.random()*2-1;
+    const ns=ctx.createBufferSource(); ns.buffer=nb;
+    const ng=ctx.createGain();
+    ng.gain.setValueAtTime(0.0001,t0);
+    ng.gain.exponentialRampToValueAtTime(peak*P.breath,t0+0.05);
+    ng.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    const bp=ctx.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=f*2; bp.Q.value=0.8;
+    ns.connect(ng).connect(bp).connect(master); ns.start(t0); ns.stop(t0+dur);
+  }
+}
+function synKey(ctx,d,t0,gs,P){
+  const ring=durToSec(d.dur)*(P.ring||1), f=freqOf(d), peak=sizeToGain(d.size)*gs;
+  [[1,1],[2,0.4*P.bright],[3,0.14*P.bright]].forEach(([mult,amp])=>{  // 배음으로 몸통
+    const osc=ctx.createOscillator(); osc.type="triangle"; osc.frequency.setValueAtTime(f*mult,t0);
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(peak*amp,t0+0.008);          // 빠른 어택
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+ring/(mult*0.6+0.4)); // 유지 없이 감쇠
+    osc.connect(g).connect(master); osc.start(t0); osc.stop(t0+ring+0.05);
+  });
+  if(P.pluck) burst(ctx,t0,peak*P.pluck,f*3,0.04,"highpass",f);      // 뜯는 소리
+}
+function synBrass(ctx,d,t0,gs,P){
+  const dur=durToSec(d.dur), f=freqOf(d), peak=sizeToGain(d.size)*gs*(P.trim||1);
+  const osc=ctx.createOscillator(); osc.type="sawtooth"; osc.frequency.setValueAtTime(f,t0);
+  const g=ctx.createGain();
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.exponentialRampToValueAtTime(peak,t0+0.06);
+  g.gain.setValueAtTime(peak,t0+dur*0.6);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  const lp=ctx.createBiquadFilter(); lp.type="lowpass";               // 브라스 특유의 "번짐"
+  lp.frequency.setValueAtTime(P.cut*0.5,t0);
+  lp.frequency.linearRampToValueAtTime(P.cut*1.6,t0+0.15);
+  lp.frequency.linearRampToValueAtTime(P.cut,t0+dur*0.6);
+  osc.connect(g).connect(lp).connect(master);
+  osc.start(t0); osc.stop(t0+dur+0.05);
+}
+// 짧은 노이즈 버스트(타격/뜯음 트랜지언트) 공용 헬퍼
+function burst(ctx,t0,amp,cut,len,filt,ff){
+  const nb=ctx.createBuffer(1,Math.max(1,(ctx.sampleRate*len)|0),ctx.sampleRate);
+  const nd=nb.getChannelData(0);
+  for(let i=0;i<nd.length;i++) nd[i]=(Math.random()*2-1)*Math.pow(1-i/nd.length,2);
+  const ns=ctx.createBufferSource(); ns.buffer=nb;
+  const ng=ctx.createGain(); ng.gain.value=amp;
+  const bf=ctx.createBiquadFilter(); bf.type=filt||"lowpass"; bf.frequency.value=ff||cut;
+  ns.connect(ng).connect(bf).connect(master); ns.start(t0); ns.stop(t0+len);
+}
+const SYNTH={struck:synStruck,bowed:synBowed,wind:synWind,key:synKey,brass:synBrass};
+
+// 디스패처: 공룡의 악기 → 가족 합성 호출
+function voice(ctx, d, t0, gainScale){
+  const P=INSTRUMENTS[d.inst]||INSTRUMENTS.piano;
+  (SYNTH[P.type]||synKey)(ctx,d,t0,gainScale,P);
+}
+function playCry(d){
+  const ctx=ensureAudio(); if(ctx.state==="suspended")ctx.resume();
+  voice(ctx, d, ctx.currentTime, 1);
+  pulse(d.key);
+}
+function playChorus(){
+  const ctx=ensureAudio(); if(ctx.state==="suspended")ctx.resume();
+  const sel=selDinos(); if(!sel.length)return;
+  const scale=1/Math.sqrt(sel.length);
+  const t0=ctx.currentTime+0.03;
+  sel.forEach(d=>voice(ctx,d,t0,scale));
+  sel.forEach(d=>{pulses[d.key]={t:performance.now()};});
+  requestAnimationFrame(animate);
+  const b=document.getElementById('chorusBtn'); b.classList.remove('singing'); void b.offsetWidth; b.classList.add('singing');
+}
+
+const selDinos=()=>DINOS.filter(d=>selected.has(d.key));
+const sum=(arr,k)=>arr.reduce((s,d)=>s+d[k],0);
+const shortName=nm=>nm.replace(/(사우르스|사우루스|サウルス|saurus)$/i,'').replace(/(루스|ルス|lus)$/i,'');
+
+// ===== 무대 (회전=게임 높이값) =====
+const stage=document.getElementById('stage'), sctx=stage.getContext('2d');
+let dpr=Math.min(window.devicePixelRatio||1,2), pulses={};
+function sizeStage(){const w=stage.clientWidth||600,h=Math.round(w*0.55);stage.width=w*dpr;stage.height=h*dpr;stage.style.height=h+"px";}
+function drawStage(){
+  const L=T[lang];
+  const W=stage.width,H=stage.height; sctx.clearRect(0,0,W,H);
+  sctx.fillStyle="rgba(255,253,246,.5)"; sctx.fillRect(0,0,W,H);
+  const padL=44*dpr,padR=16*dpr,padT=14*dpr,padB=18*dpr;
+  const x0=padL,y0=padT,pW=W-padL-padR,pH=H-padT-padB,yMid=y0+pH*0.5;
+  const m=METEORS[curMeteor], target=-m.rot;
+
+  const yTop=y0+pitchToYRatio(Math.min(5,target+ROT_TOL))*pH;
+  const yBot=y0+pitchToYRatio(Math.max(-5,target-ROT_TOL))*pH;
+  const gg=sctx.createLinearGradient(0,yTop,0,yBot);
+  gg.addColorStop(0,"rgba(127,174,122,.05)");gg.addColorStop(.5,"rgba(127,174,122,.20)");gg.addColorStop(1,"rgba(127,174,122,.05)");
+  sctx.fillStyle=gg; sctx.fillRect(x0,yTop,pW,yBot-yTop);
+  sctx.setLineDash([5*dpr,5*dpr]); sctx.strokeStyle="rgba(127,174,122,.5)"; sctx.lineWidth=1.1*dpr;
+  sctx.beginPath();sctx.moveTo(x0,yTop);sctx.lineTo(x0+pW,yTop);sctx.moveTo(x0,yBot);sctx.lineTo(x0+pW,yBot);sctx.stroke();sctx.setLineDash([]);
+
+  sctx.strokeStyle="rgba(70,60,51,.32)";sctx.lineWidth=1.3*dpr;
+  sctx.beginPath();sctx.moveTo(x0,yMid);sctx.lineTo(x0+pW,yMid);sctx.stroke();
+  sctx.fillStyle="rgba(139,125,107,.9)";sctx.font=`${11*dpr}px sans-serif`;sctx.textAlign="right";sctx.textBaseline="middle";
+  sctx.fillText(L.hi,x0-8*dpr,y0+pH*0.08);sctx.fillText("0",x0-8*dpr,yMid);sctx.fillText(L.lo,x0-8*dpr,y0+pH*0.92);
+
+  const sel=selDinos(), now=performance.now();
+  sel.forEach(d=>{
+    const yc=y0+pitchToYRatio(d.pitch)*pH; let amp=sizeToAmp(d.size,pH); const len=durToLen(d.dur,pW);
+    const p=pulses[d.key]; if(p){const k=Math.max(0,1-(now-p.t)/450);amp*=(1+0.35*k);}
+    const wl=30*dpr;
+    for(let pass=0;pass<2;pass++){
+      sctx.beginPath();
+      for(let x=0;x<=len;x+=2*dpr){
+        const env=x>len*0.7?Math.max(0,1-(x-len*0.7)/(len*0.3)):1;
+        const y=yc+Math.sin(x/wl*Math.PI*2)*amp*env;
+        x===0?sctx.moveTo(x0+x,y):sctx.lineTo(x0+x,y);
+      }
+      sctx.lineCap="round";sctx.lineJoin="round";
+      sctx.strokeStyle=color(d.hue,pass===0?0.15:0.85);
+      sctx.lineWidth=pass===0?(amp*1.4+8*dpr):Math.max(2*dpr,norm(d.size,S_MIN,S_MAX)*4*dpr+2*dpr);
+      sctx.stroke();
+    }
+    sctx.fillStyle=color(d.hue,0.95);sctx.textAlign="left";sctx.textBaseline="bottom";
+    sctx.font=`700 ${10*dpr}px sans-serif`;
+    sctx.fillText(shortName(d.nm[lang]),x0+2*dpr,yc-amp-3*dpr);
+  });
+
+  const avg=sum(sel,'pitch')/sel.length;
+  const yAvg=y0+pitchToYRatio(Math.max(-5,Math.min(5,avg)))*pH;
+  const ok=Math.abs(m.rot+avg)<=ROT_TOL;
+  sctx.strokeStyle=ok?"rgba(95,155,100,.95)":"rgba(201,117,106,.95)";sctx.lineWidth=2.4*dpr;
+  sctx.beginPath();sctx.moveTo(x0,yAvg);sctx.lineTo(x0+pW,yAvg);sctx.stroke();
+  sctx.fillStyle=sctx.strokeStyle;sctx.textAlign="right";sctx.textBaseline="bottom";sctx.font=`800 ${11*dpr}px sans-serif`;
+  sctx.fillText(L.avgPitch,x0+pW-6*dpr,yAvg-4*dpr);
+}
+
+// ===== 판정 =====
+function renderJudge(){
+  const L=T[lang], sel=selDinos(), m=METEORS[curMeteor];
+  const sizeSum=sum(sel,'size'), durSum=sum(sel,'dur');
+  const reqDur=K/m.speed, avg=sum(sel,'pitch')/sel.length;
+
+  fillBar('bar-size', sel, 'size', SIZE_SCALE, m.size);
+  fillBar('bar-dur',  sel, 'dur',  DUR_SCALE,  reqDur);
+  renderRot(m.rot, avg);
+
+  const sOK=sizeSum>=m.size, dOK=durSum>=reqDur, rOK=Math.abs(m.rot+avg)<=ROT_TOL;
+  setOX('size', sOK, `${L.nSum} ${sizeSum} / ${L.nReq} ${m.size}`);
+  setOX('dur',  dOK, `${L.nSum} ${durSum} / ${L.nReq} ${reqDur.toFixed(1)}`);
+  setOX('rot',  rOK, `${L.nAvg} ${avg.toFixed(1)} · |${m.rot}${avg>=0?'+':''}${avg.toFixed(1)}|=${Math.abs(m.rot+avg).toFixed(1)}`);
+
+  const all=sOK&&dOK&&rOK, t=document.getElementById('jtotal');
+  t.className="jtotal "+(all?"ok":"no");
+  t.textContent=all?L.win:L.failPre+[!sOK&&L.axSize,!dOK&&L.axDur,!rOK&&L.rotWord].filter(Boolean).join("·")+L.failPost;
+
+  renderHarmony();
+}
+function fillBar(id, sel, key, scale, threshold){
+  const bar=document.getElementById(id); bar.innerHTML="";
+  sel.forEach(d=>{
+    const s=document.createElement('div'); s.className="seg";
+    s.style.width=(d[key]/scale*100)+"%"; s.style.background=color(d.hue,0.85);
+    bar.appendChild(s);
+  });
+  const mk=document.createElement('div'); mk.className="mark"; mk.style.left=(threshold/scale*100)+"%";
+  bar.appendChild(mk);
+}
+function renderRot(rot, avg){
+  const toPct=p=>((p+5)/10)*100;
+  const lo=Math.max(-5,-rot-ROT_TOL), hi=Math.min(5,-rot+ROT_TOL);
+  const safe=document.getElementById('rotsafe');
+  safe.style.left=toPct(lo)+"%"; safe.style.width=(toPct(hi)-toPct(lo))+"%";
+  const dot=document.getElementById('rotdot');
+  dot.style.left=toPct(Math.max(-5,Math.min(5,avg)))+"%";
+  dot.style.background=Math.abs(rot+avg)<=ROT_TOL?"var(--hit)":"var(--miss)";
+}
+function setOX(ax, ok, note){
+  const o=document.getElementById('ox-'+ax); o.textContent=ok?"O":"X"; o.className="ox "+(ok?"o":"x");
+  document.getElementById('note-'+ax).textContent=note;
+}
+
+// ===== 하모니 분석 =====
+function renderHarmony(){
+  const L=T[lang], sel=selDinos();
+  const pcs=[...new Set(sel.map(d=>((semiOf(d)%12)+12)%12))].sort((a,b)=>a-b);
+  const has=p=>pcs.includes(((p%12)+12)%12);
+  let triads=[];
+  for(let r=0;r<12;r++){
+    if(has(r)&&has(r+4)&&has(r+7)) triads.push(NOTE_NAMES[r]+L.maj);
+    if(has(r)&&has(r+3)&&has(r+7)) triads.push(NOTE_NAMES[r]+L.min);
+  }
+  let clashes=[];
+  for(let i=0;i<pcs.length;i++)for(let j=i+1;j<pcs.length;j++){
+    const d=Math.min((pcs[j]-pcs[i]+12)%12,(pcs[i]-pcs[j]+12)%12);
+    if(d===1||d===6) clashes.push(NOTE_NAMES[pcs[i]]+"–"+NOTE_NAMES[pcs[j]]);
+  }
+  document.getElementById('hv-notes').textContent=pcs.map(p=>NOTE_NAMES[p]).join(" · ");
+  document.getElementById('hv-triad').textContent=triads.length?triads.join(", "):L.harmNone;
+  const st=document.getElementById('hstatus');
+  if(clashes.length){ st.className="hstatus warn"; st.textContent=`⚠ ${L.harmClash}: ${clashes.join(", ")}`; }
+  else { st.className="hstatus good"; st.textContent=`✓ ${L.harmConsonant}`; }
+}
+
+// ===== 렌더 (언어 반영) =====
+const meteorsEl=document.getElementById('meteors');
+function renderMeteors(){
+  const L=T[lang]; meteorsEl.innerHTML="";
+  METEORS.forEach((m,i)=>{
+    const el=document.createElement('button'); el.className="meteor"+(i===curMeteor?" on":"");
+    el.innerHTML=`<div class="mn">${m.nm[lang]} <span class="prop">${PROP[m.prop][lang]}</span></div>
+      <div class="ms">${L.mSize} ${m.size} · ${L.mSpeed} ${m.speed} · ${L.mRot} ${m.rot>=0?'+':''}${m.rot} · ${L.mReqDur} ${(K/m.speed).toFixed(1)}</div>`;
+    el.addEventListener('click',()=>{
+      curMeteor=i; [...meteorsEl.children].forEach((c,j)=>c.classList.toggle('on',j===i));
+      drawStage(); renderJudge();
+    });
+    meteorsEl.appendChild(el);
+  });
+}
+
+const roster=document.getElementById('roster');
+function renderRoster(){
+  const L=T[lang]; roster.innerHTML="";
+  DINOS.forEach(d=>{
+    const on=selected.has(d.key);
+    const el=document.createElement('button');
+    el.className="dino"+(d.hero?" hero locked":"")+(d.newbie?" newbie":"")+(on?" on":"");
+    el.style.setProperty('--sel',color(d.hue,.9)); el.style.setProperty('--selbg',color(d.hue,.10));
+    el.innerHTML=`<span class="swatch" style="background:${color(d.hue,.9)}"></span>
+      <span class="nm">${d.hero?'★ ':''}${d.newbie?'✦ ':''}${d.nm[lang]}</span><span class="id">${d.id[lang]}</span>
+      <canvas width="220" height="70"></canvas>
+      <span class="nums">${L.dSize} ${d.size} · ${L.dDur} ${d.dur} · ${L.dPitch} ${d.pitch>0?'+':''}${d.pitch}${d.note!==undefined?" ("+NOTE_NAMES[((d.note%12)+12)%12]+")":""} · ♪ ${INST_LABEL[d.inst]?INST_LABEL[d.inst][lang]:d.inst}</span>`;
+    el.addEventListener('click',()=>{
+      if(d.hero){playCry(d);return;}
+      if(selected.has(d.key)){selected.delete(d.key);}
+      else{ if(selected.size>=MAX_SLOTS){flashSlot();return;} selected.add(d.key); }
+      el.classList.toggle('on',selected.has(d.key));
+      updateSlot(); playCry(d); drawStage(); renderJudge();
+    });
+    roster.appendChild(el);
+    drawMini(el.querySelector('canvas'),d);
+  });
+}
+function updateSlot(){document.getElementById('slotinfo').textContent=T[lang].slot(selected.size,MAX_SLOTS);}
+function flashSlot(){const s=document.getElementById('slotinfo');s.style.color="var(--miss)";s.textContent=T[lang].slotFull;setTimeout(()=>{s.style.color="";updateSlot();},1100);}
+function drawMini(cv,d){
+  const c=cv.getContext('2d'),w=cv.width=220*dpr,h=cv.height=70*dpr;cv.style.height="34px";c.clearRect(0,0,w,h);
+  const yc=pitchToYRatio(d.pitch)*h,amp=(0.4+norm(d.size,S_MIN,S_MAX))*h*0.17,len=(0.3+norm(d.dur,D_MIN,D_MAX)*0.6)*w,wl=22*dpr;
+  c.strokeStyle="rgba(70,60,51,.13)";c.lineWidth=1*dpr;c.beginPath();c.moveTo(0,h/2);c.lineTo(w,h/2);c.stroke();
+  for(let pass=0;pass<2;pass++){
+    c.beginPath();
+    for(let x=0;x<=len;x+=2*dpr){const env=x>len*0.7?Math.max(0,1-(x-len*0.7)/(len*0.3)):1;const y=yc+Math.sin(x/wl*Math.PI*2)*amp*env;x===0?c.moveTo(x,y):c.lineTo(x,y);}
+    c.lineCap="round";c.strokeStyle=color(d.hue,pass===0?0.18:0.9);
+    c.lineWidth=pass===0?amp+6*dpr:Math.max(1.6*dpr,norm(d.size,S_MIN,S_MAX)*3*dpr+1.5*dpr);c.stroke();
+  }
+}
+
+function pulse(k){pulses[k]={t:performance.now()};requestAnimationFrame(animate);}
+function animate(){drawStage();const now=performance.now();
+  if(Object.values(pulses).some(p=>now-p.t<460))requestAnimationFrame(animate);else{pulses={};drawStage();}}
+
+// ===== 언어 적용 =====
+function setText(id,s){const e=document.getElementById(id);if(e)e.textContent=s;}
+function setHTML(id,s){const e=document.getElementById(id);if(e)e.innerHTML=s;}
+function applyLang(){
+  const L=T[lang];
+  document.documentElement.lang=lang;
+  document.title=L.title;
+  setText('kicker',L.kicker);
+  setText('h1main',L.h1); setText('h1sub',L.h1sub); setText('sub',L.sub);
+  setText('stageH2',L.stageH2);
+  setHTML('jl-size',`${L.axSize}<em>${L.verbSize}</em>`);
+  setHTML('jl-dur',`${L.axDur}<em>${L.verbDur}</em>`);
+  setHTML('jl-pitch',`${L.axPitch}<em>${L.verbPitch}</em>`);
+  setText('chorusBtn',L.btnChorus);
+  setText('tuneBtn', tuning==='penta'?L.btnPenta:L.btnChroma);
+  setText('numsBtn',L.btnNums);
+  setText('resetBtn',L.btnReset);
+  setText('leg1k',L.leg1k); setHTML('leg1v',L.leg1v);
+  setText('leg2k',L.leg2k); setHTML('leg2v',L.leg2v);
+  setText('leg3k',L.leg3k); setHTML('leg3v',L.leg3v);
+  setText('leg4k',L.leg4k); setHTML('leg4v',L.leg4v);
+  setText('rosterH2',L.rosterH2);
+  setText('footer',L.footer);
+  setText('hTitle',L.harmTitle); setText('hk-notes',L.harmNotes); setText('hk-triad',L.harmTriad);
+  document.querySelectorAll('.langbtn').forEach(b=>b.classList.toggle('on',b.dataset.lang===lang));
+  renderMeteors(); renderRoster(); updateSlot(); renderJudge(); drawStage();
+}
+
+// ===== 이벤트 =====
+document.querySelectorAll('.langbtn').forEach(b=>{
+  b.addEventListener('click',()=>{ lang=b.dataset.lang; applyLang(); });
+});
+document.getElementById('tuneBtn').addEventListener('click',e=>{
+  tuning = tuning==='penta'?'chromatic':'penta';
+  e.target.textContent = tuning==='penta'?T[lang].btnPenta:T[lang].btnChroma;
+  renderHarmony();
+});
+document.getElementById('chorusBtn').addEventListener('click',playChorus);
+document.getElementById('numsBtn').addEventListener('click',e=>{showNums=!showNums;document.body.classList.toggle('shownums',showNums);e.target.setAttribute('aria-pressed',showNums);});
+document.getElementById('resetBtn').addEventListener('click',()=>{
+  selected.clear(); selected.add(DINOS[0].key);
+  renderRoster(); updateSlot(); drawStage(); renderJudge();
+});
+window.addEventListener('resize',()=>{dpr=Math.min(window.devicePixelRatio||1,2);sizeStage();
+  document.querySelectorAll('.dino canvas').forEach((cv,i)=>drawMini(cv,DINOS[i]));drawStage();});
+
+// ===== 부트 =====
+sizeStage(); applyLang();
+</script>
+</body>
+</html>
