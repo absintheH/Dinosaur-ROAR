@@ -76,9 +76,10 @@
   .harmony .hrow{display:flex;gap:8px;font-size:12px;margin-bottom:3px}
   .harmony .hk{font-weight:800;flex:0 0 66px;color:var(--ink)}
   .harmony .hv{color:var(--ink-soft);font-weight:600;letter-spacing:.02em}
-  .hstatus{margin-top:6px;font-weight:700;font-size:11.5px;border-radius:7px;padding:3px 9px;display:inline-block}
-  .hstatus.good{background:rgba(95,155,100,.16);color:#3f6f44}
-  .hstatus.warn{background:rgba(201,117,106,.16);color:#a04b41}
+  .hscore{display:flex;align-items:center;gap:9px;margin:2px 0 8px}
+  .hscore-bar{flex:1;height:14px;background:var(--paper2);border-radius:7px;overflow:hidden;box-shadow:inset 0 1px 2px rgba(70,60,51,.08)}
+  .hscore-fill{height:100%;border-radius:7px;transition:width .25s ease, background .25s ease}
+  .hscore-num{font-size:16px;font-weight:900;color:var(--ink);min-width:30px;text-align:right}
 
   .controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
   .toggle{appearance:none;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;color:var(--ink);cursor:pointer;transition:.15s}
@@ -96,7 +97,6 @@
   .dino:hover{transform:translateY(-2px)}
   .dino.on{border-color:var(--sel);background:var(--selbg)}
   .dino.hero{outline:1.5px dashed var(--line)}
-  .dino.newbie{outline:1.5px dotted #a4623f}
   .dino.locked{cursor:default}
   .dino .nm{font-size:12px;font-weight:800;line-height:1.15}
   .dino .id{font-size:10px;color:var(--ink-soft);font-weight:600;line-height:1.25}
@@ -148,14 +148,14 @@
 
       <div class="harmony" id="harmony">
         <div class="htitle" id="hTitle"></div>
+        <div class="hscore"><span class="hk" id="hk-score"></span><div class="hscore-bar"><div class="hscore-fill" id="hscoreFill"></div></div><div class="hscore-num" id="hscoreNum">–</div></div>
         <div class="hrow"><span class="hk" id="hk-notes"></span><span class="hv" id="hv-notes"></span></div>
         <div class="hrow"><span class="hk" id="hk-triad"></span><span class="hv" id="hv-triad"></span></div>
-        <div class="hstatus" id="hstatus"></div>
+        <div class="hrow"><span class="hk" id="hk-tension"></span><span class="hv" id="hv-tension"></span></div>
       </div>
 
       <div class="controls">
         <button class="toggle primary" id="chorusBtn"></button>
-        <button class="toggle" id="tuneBtn"></button>
         <button class="toggle" id="numsBtn" aria-pressed="false"></button>
         <button class="toggle" id="resetBtn"></button>
       </div>
@@ -181,46 +181,50 @@
 <script>
 // ===== 데이터 =====
 // pitch = 게임 높이값(회전 판정용). note = 음(반음, 소리·하모니용, 없으면 pitch를 5음계로 읽음)
+// pitch = 반음(semitone) 값 = 실제 소리 높이 = 하모니 음 (헌고앙고 C4 = 0 기준)
 const DINOS = [
-  {key:"hungo", size:10, dur:4, pitch:0,  hue:18, hero:true, inst:"timpani",
+  {key:"hungo", size:10, dur:4, pitch:0,   hue:18, hero:true, inst:"timpani",
     nm:{ko:"헌고앙고사우르스",en:"Hungoangosaurus",ja:"ハンゴアンゴサウルス"},
-    id:{ko:"근음 C·주인공·크기최대",en:"Root C · hero · max size",ja:"主音C・主人公・最大サイズ"}},
-  {key:"apata", size:7, dur:7, pitch:3, hue:38, inst:"piano",
+    id:{ko:"아주 큼 · 짧음 · 무난 C4",en:"Huge · Short · Mid C4",ja:"特大 · 短 · 中 C4"}},
+  {key:"stego", size:7, dur:5, pitch:-12, hue:245, inst:"marimba",
+    nm:{ko:"스테고오옹",en:"Stegooong",ja:"ステゴオーン"},
+    id:{ko:"큰 편 · 짧은 편 · 아주 낮음 C3",en:"Largish · Shortish · Very low C3",ja:"やや大 · やや短 · 最低 C3"}},
+  {key:"prex", size:8, dur:8, pitch:-7,  hue:0, inst:"horn",
+    nm:{ko:"피라노사우르스",en:"Pyranosaurus",ja:"ピラノサウルス"},
+    id:{ko:"큼 · 긴 편 · 낮음 F3",en:"Big · Longish · Low F3",ja:"大 · やや長 · 低 F3"}},
+  {key:"elasmo", size:6, dur:9, pitch:-6, hue:200, inst:"trombone",
+    nm:{ko:"엘라스모사우루스",en:"Elasmosaurus",ja:"エラスモサウルス"},
+    id:{ko:"무난 · 긺 · 낮음 F#3",en:"Medium · Long · Low F#3",ja:"中 · 長 · 低 F#3"}},
+  {key:"apata", size:7, dur:7, pitch:-5,  hue:38, inst:"piano",
     nm:{ko:"아파타사우르스",en:"Apatasaurus",ja:"アパタサウルス"},
-    id:{ko:"완전5도 G·만능·지속약",en:"Perfect 5th G · allrounder",ja:"完全5度G・万能・持続弱"}},
+    id:{ko:"큰 편 · 무난 · 낮음 G3",en:"Largish · Medium · Low G3",ja:"やや大 · 中 · 低 G3"}},
+  {key:"deini", size:6, dur:7, pitch:-3, hue:210, inst:"bassoon",
+    nm:{ko:"데이니노쿠스",en:"Deininokus",ja:"デイニノクス"},
+    id:{ko:"무난 · 무난 · 낮은 편 A3",en:"Medium · Medium · Lowish A3",ja:"中 · 中 · やや低 A3"}},
   {key:"anky", size:5, dur:9, pitch:-2, hue:150, inst:"cello",
     nm:{ko:"안키루사우르스",en:"Ankylusaurus",ja:"アンキルサウルス"},
-    id:{ko:"저5도 G·지속 방벽",en:"Low 5th G · endurance wall",ja:"低5度G・持続の壁"}},
-  {key:"bora", size:6, dur:8, pitch:1, hue:120, inst:"viola",
+    id:{ko:"작은 편 · 긺 · 낮은 편 B♭3",en:"Smallish · Long · Lowish B♭3",ja:"やや小 · 長 · やや低 B♭3"}},
+  {key:"bora", size:6, dur:8, pitch:2, hue:120, inst:"viola",
     nm:{ko:"보라키오사우르스",en:"Borachiosaurus",ja:"ボラキオサウルス"},
-    id:{ko:"순한음 D·긴 지속",en:"Gentle D · long endurance",ja:"穏やかD・長い持続"}},
-  {key:"ruto", size:7, dur:7, pitch:2, hue:96, inst:"guitar",
+    id:{ko:"무난 · 긴 편 · 높은 편 D4",en:"Medium · Longish · Highish D4",ja:"中 · やや長 · やや高 D4"}},
+  {key:"ruto", size:7, dur:7, pitch:4, hue:96, inst:"guitar",
     nm:{ko:"르토랍키벨",en:"Rutorapkibel",ja:"ルトラプキベル"},
-    id:{ko:"장3도 E·밝은 색",en:"Major 3rd E · bright",ja:"長3度E・明るい色"}},
-  {key:"deini", size:6, dur:7, pitch:-1, hue:210, inst:"bassoon",
-    nm:{ko:"데이니노쿠스",en:"Deininokus",ja:"デイニノクス"},
-    id:{ko:"단3도 A·어두운 색",en:"Minor 3rd A · dark",ja:"短3度A・暗い色"}},
-  {key:"coatl", size:2, dur:10, pitch:5, hue:275, inst:"piccolo",
-    nm:{ko:"케찹코아틀루스",en:"Ketchupcoatlus",ja:"ケチャップコアトルス"},
-    id:{ko:"옥타브 C·비행·초경량",en:"Octave C · flyer · featherweight",ja:"オクターブC・飛行・超軽量"}},
-  {key:"stego", size:7, dur:5, pitch:-5, hue:245, inst:"marimba",
-    nm:{ko:"스테고오옹",en:"Stegooong",ja:"ステゴオーン"},
-    id:{ko:"저옥타브 C·저음극단",en:"Low octave C · bass extreme",ja:"低オクターブC・低音の極"}},
-  {key:"trike", size:4, dur:8, pitch:4, hue:330, inst:"violin",
+    id:{ko:"큰 편 · 무난 · 높음 E4",en:"Largish · Medium · High E4",ja:"やや大 · 中 · 高 E4"}},
+  {key:"trike", size:4, dur:8, pitch:9, hue:330, inst:"violin",
     nm:{ko:"트리케루루",en:"Trikeruru",ja:"トリケルル"},
-    id:{ko:"고음 A·(+)회전",en:"High A · (+) rotation",ja:"高音A・(+)回転"}},
-  // === 신규 (음을 직접 물림) ===
-  {key:"prex", size:8, dur:8, pitch:2, note:5, hue:0, newbie:true, inst:"horn",
-    nm:{ko:"피라노사우르스",en:"Pyranosaurus",ja:"ピラノサウルス"},
-    id:{ko:"F음·신규·새 3화음 개방",en:"Note F · new · unlocks triads",ja:"F音・新規・新和音を開放"}},
-  {key:"dilo", size:8, dur:4, pitch:3, note:11, hue:190, newbie:true, inst:"pizz",
+    id:{ko:"작은 편 · 긴 편 · 아주 높음 A4",en:"Smallish · Longish · Very high A4",ja:"やや小 · やや長 · 最高 A4"}},
+  {key:"dilo", size:8, dur:4, pitch:11, hue:190, inst:"pizz",
     nm:{ko:"돌로포사우루스",en:"Dilophosaurus",ja:"ドロフォサウルス"},
-    id:{ko:"B음·신규·G장/E단 개방",en:"Note B · new · unlocks G maj/E min",ja:"B音・新規・G長/E短を開放"}},
+    id:{ko:"큼 · 짧음 · 아주 높음 B4",en:"Big · Short · Very high B4",ja:"大 · 短 · 最高 B4"}},
+  {key:"coatl", size:2, dur:10, pitch:12, hue:275, inst:"piccolo",
+    nm:{ko:"케찹코아틀루스",en:"Ketchupcoatlus",ja:"ケチャップコアトルス"},
+    id:{ko:"아주 작음 · 아주 긺 · 아주 높음 C5",en:"Tiny · Very long · Very high C5",ja:"極小 · 特長 · 最高 C5"}},
 ];
+// 회전은 반음 단위. 6마리 안전 커버리지(-6~+5) 안에 배치 → 풀파티로 정확 상쇄 가능.
 const METEORS = [
   {size:38, speed:32, rot:0,  prop:"hard", nm:{ko:"저속-큰바위",en:"Slow Boulder",ja:"低速-大岩"}},
-  {size:29, speed:41, rot:4,  prop:"soft", nm:{ko:"고속-회전체",en:"Fast Spinner",ja:"高速-回転体"}},
-  {size:34, speed:37, rot:-4, prop:"cold", nm:{ko:"역회전-얼음덩이",en:"Reverse Ice",ja:"逆回転-氷塊"}},
+  {size:29, speed:41, rot:5,  prop:"soft", nm:{ko:"고속-회전체",en:"Fast Spinner",ja:"高速-回転体"}},
+  {size:34, speed:37, rot:-5, prop:"cold", nm:{ko:"역회전-얼음덩이",en:"Reverse Ice",ja:"逆回転-氷塊"}},
   {size:32, speed:35, rot:2,  prop:"hot",  nm:{ko:"균형-화염구",en:"Balanced Fireball",ja:"均衡-火炎球"}},
 ];
 const PROP={
@@ -234,7 +238,7 @@ const T={
   ko:{
     title:"운석 방어 판정기 — DINOSAUR: ROAR!!", kicker:"Meteor Defense · Judgment",
     h1:"운석 방어 판정기", h1sub:"보고 · 듣고 · 세 축을 동시에 판정",
-    sub:"5음계 배치에 신규 2마리(P-rex=F, 돌로포=B)를 넣었습니다. 공룡을 탭하면 웁니다. F는 F장·D단을, B는 딸림화음 G장·E단을 엽니다. 대신 F–E 반음, B–C 반음·B–F 트라이톤 충돌이 생겨요. 헌고앙고(C)는 고정이라 돌로포는 늘 B–C로 부딪힙니다. 하모니 패널에서 확인하세요.",
+    sub:"높이·소리·하모니를 반음(semitone)으로 통일했습니다. 공룡을 탭하면 웁니다. 12마리 중 헌고앙고(C·고정)를 포함해 최대 6마리로 파티를 짜, 운석의 크기·속도·회전을 세 축으로 동시에 막습니다. 하모니 패널에서 완성 화음과 충돌을 실시간 확인하세요.",
     stageH2:"무대 — 합창 파형 (높이 축)",
     axSize:"크기", verbSize:"쌓는다", axDur:"지속력", verbDur:"버틴다", axPitch:"높이", verbPitch:"상쇄한다",
     btnChorus:"▶ 합창 듣기", btnPenta:"🎵 5음계 (협화)", btnChroma:"🎵 크로매틱 (대조)",
@@ -243,21 +247,21 @@ const T={
     leg2k:"두께", leg2v:"<b>크기</b> · 우렁찰수록 두껍게.",
     leg3k:"길이", leg3v:"<b>지속력</b> · 오래 버틸수록 길게.",
     leg4k:"▼ 표식", leg4v:"판정 막대의 검은 삼각형 = 운석이 요구하는 기준선. 채운 색이 여기 넘으면 O.",
-    rosterH2:"영입 후보 (11마리)",
-    footer:"프로토타입 · 신규 P-rex(F)·돌로포(G) 추가. 하모니 패널=선택 조합의 음/화음/충돌 실시간 분석.",
+    rosterH2:"영입 후보 (12마리)",
+    footer:"프로토타입 · 반음 체계 · 안키=B♭·엘라스모(F#) 신규. 하모니 패널=선택 조합의 음/화음/충돌 실시간 분석.",
     slot:(n,m)=>`슬롯 ${n} / ${m}`, slotFull:"슬롯 가득참 (최대 6)",
     win:"방어 성공 — 세 축 모두 통과", failPre:"아직 못 막음 (", failPost:" 부족)",
     nSum:"합", nReq:"요구", nAvg:"평균",
     mSize:"크기", mSpeed:"속도", mRot:"회전", mReqDur:"요구지속",
     dSize:"크기", dDur:"지속", dPitch:"높이",
     avgPitch:"평균 높이", hi:"고음+", lo:"저음−", rotWord:"회전",
-    harmTitle:"하모니 분석", harmNotes:"음", harmTriad:"완성 화음", harmNone:"없음",
-    harmClash:"충돌", harmConsonant:"모두 협화 (불협 0)", maj:"장", min:"단",
+    harmTitle:"하모니 분석", harmNotes:"음", harmTriad:"완성 화음(랜드마크)", harmNone:"없음",
+    harmScore:"협화도", harmTension:"긴장 음정", harmConsonant:"없음 (모두 협화)", maj:"장", min:"단",
   },
   en:{
     title:"Meteor Defense Judge — DINOSAUR: ROAR!!", kicker:"Meteor Defense · Judgment",
     h1:"Meteor Defense Judge", h1sub:"See · hear · judge three axes at once",
-    sub:"Two new dinos on the pentatonic layout (P-rex=F, Dilopho=B). Tap dinosaurs to hear them. F unlocks F maj/D min; B unlocks the dominant G maj/E min. Costs: F–E semitone, B–C semitone & B–F tritone clashes. Hungoango(C) is fixed, so Dilopho always clashes B–C. Watch the harmony panel.",
+    sub:"Pitch, sound, and harmony are unified as semitones. Tap dinosaurs to hear them. Build a party of up to 6 (incl. fixed Hungoango = C) from 12 dinos, and defend the meteor's size, speed, and rotation at once. Watch the harmony panel for completed triads and clashes.",
     stageH2:"Stage — chorus waveform (pitch axis)",
     axSize:"Size", verbSize:"stack", axDur:"Endurance", verbDur:"hold", axPitch:"Pitch", verbPitch:"cancel",
     btnChorus:"▶ Play chorus", btnPenta:"🎵 Pentatonic (consonant)", btnChroma:"🎵 Chromatic (contrast)",
@@ -266,21 +270,21 @@ const T={
     leg2k:"Thickness", leg2v:"<b>Size</b> · louder = thicker.",
     leg3k:"Length", leg3v:"<b>Endurance</b> · longer hold = longer.",
     leg4k:"▼ Mark", leg4v:"Black triangle on the bar = the meteor's required line. Fill past it = O.",
-    rosterH2:"Recruits (11)",
-    footer:"Prototype · new P-rex(F) & Dilopho(G) added. Harmony panel = live notes/triads/clash analysis of your pick.",
+    rosterH2:"Recruits (12)",
+    footer:"Prototype · semitone system · Anky=B♭ & Elasmo(F#) new. Harmony panel = live notes/triads/clash analysis of your pick.",
     slot:(n,m)=>`Slot ${n} / ${m}`, slotFull:"Slots full (max 6)",
     win:"Defended — all three axes pass", failPre:"Not yet (", failPost:" short)",
     nSum:"sum", nReq:"need", nAvg:"avg",
     mSize:"size", mSpeed:"speed", mRot:"rot", mReqDur:"need-dur",
     dSize:"size", dDur:"dur", dPitch:"pitch",
     avgPitch:"avg pitch", hi:"high+", lo:"low−", rotWord:"rotation",
-    harmTitle:"Harmony", harmNotes:"Notes", harmTriad:"Triads", harmNone:"none",
-    harmClash:"Clash", harmConsonant:"all consonant", maj:"maj", min:"min",
+    harmTitle:"Harmony", harmNotes:"Notes", harmTriad:"Triads (landmarks)", harmNone:"none",
+    harmScore:"Consonance", harmTension:"Tension", harmConsonant:"none (all consonant)", maj:"maj", min:"min",
   },
   ja:{
     title:"隕石防御判定機 — DINOSAUR: ROAR!!", kicker:"Meteor Defense · Judgment",
     h1:"隕石防御判定機", h1sub:"見て・聴いて・3軸を同時に判定",
-    sub:"5音階配置に新規2匹（P-rex=F、ドロフォ=B）を追加。恐竜をタップで鳴きます。FはF長・D短を、Bは属和音G長・E短を開きます。代わりにF–E半音、B–C半音・B–Fトライトーンの衝突が生じます。ハンゴアンゴ(C)は固定なのでドロフォは常にB–Cでぶつかります。ハーモニー欄で確認を。",
+    sub:"高さ・音・ハーモニーを半音(semitone)で統一。恐竜をタップで鳴きます。12匹から最大6匹（固定のハンゴアンゴ=Cを含む）でパーティを組み、隕石の大きさ・速度・回転を同時に防ぎます。ハーモニー欄で完成和音と衝突をリアルタイム確認。",
     stageH2:"ステージ — 合唱の波形（高さ軸）",
     axSize:"大きさ", verbSize:"積む", axDur:"持続力", verbDur:"耐える", axPitch:"高さ", verbPitch:"相殺",
     btnChorus:"▶ 合唱を聴く", btnPenta:"🎵 5音階（協和）", btnChroma:"🎵 クロマチック（対照）",
@@ -289,16 +293,16 @@ const T={
     leg2k:"太さ", leg2v:"<b>大きさ</b> · 大きいほど太く。",
     leg3k:"長さ", leg3v:"<b>持続力</b> · 長く耐えるほど長く。",
     leg4k:"▼ 印", leg4v:"判定バーの黒い三角 = 隕石が要求する基準線。塗りがこれを越えるとO。",
-    rosterH2:"仲間候補（11匹）",
-    footer:"プロトタイプ · 新規 P-rex(F)・ドロフォ(G)を追加。ハーモニー欄=選択の音/和音/衝突をリアルタイム分析。",
+    rosterH2:"仲間候補（12匹）",
+    footer:"プロトタイプ · 半音体系 · アンキ=B♭・エラスモ(F#)新規。ハーモニー欄=選択の音/和音/衝突をリアルタイム分析。",
     slot:(n,m)=>`枠 ${n} / ${m}`, slotFull:"枠が満杯（最大6）",
     win:"防御成功 — 3軸すべて通過", failPre:"まだ防げない（", failPost:" 不足）",
     nSum:"合計", nReq:"要求", nAvg:"平均",
     mSize:"大きさ", mSpeed:"速度", mRot:"回転", mReqDur:"要求持続",
     dSize:"大きさ", dDur:"持続", dPitch:"高さ",
     avgPitch:"平均の高さ", hi:"高音+", lo:"低音−", rotWord:"回転",
-    harmTitle:"ハーモニー分析", harmNotes:"音", harmTriad:"完成和音", harmNone:"なし",
-    harmClash:"衝突", harmConsonant:"すべて協和（不協0）", maj:"メジャー", min:"マイナー",
+    harmTitle:"ハーモニー分析", harmNotes:"音", harmTriad:"完成和音(目印)", harmNone:"なし",
+    harmScore:"協和度", harmTension:"緊張音程", harmConsonant:"なし（すべて協和）", maj:"メジャー", min:"マイナー",
   },
 };
 
@@ -314,15 +318,13 @@ let curMeteor = 0;
 const selected = new Set([DINOS[0].key]);
 let showNums = false;
 
-const pitchToYRatio=p=>0.5-(p/5)*0.38;
+const PITCH_VIS=13;  // 높이 축 시각 표시 반범위 (스탯 자체는 ±20 허용, 현재 데이터 ±12)
+const pitchToYRatio=p=>0.5-(p/PITCH_VIS)*0.42;
 const sizeToAmp=(s,H)=>(0.42+norm(s,S_MIN,S_MAX)*0.9)*H*0.12;
 const durToLen=(d,W)=>(0.28+norm(d,D_MIN,D_MAX)*0.64)*W;
-let tuning='penta';
 const BASE=261.63;
-const PENTA=[0,2,4,7,9];
-const pentaSemi=deg=>PENTA[((deg%5)+5)%5]+12*Math.floor(deg/5);
-// 음(반음): note가 있으면 그 값, 없으면 pitch를 5음계/크로매틱으로 읽음
-const semiOf=d => d.note!==undefined ? d.note : (tuning==='penta'?pentaSemi(d.pitch):d.pitch);
+// pitch가 곧 반음(semitone) 값 → 소리·하모니·높이가 한 숫자로 통합
+const semiOf=d => d.pitch;
 const sizeToGain=s=>0.10+norm(s,S_MIN,S_MAX)*0.34;
 const VOICE_LEN=1.5;  // 울음소리 실제 재생 길이 배율 (스탯·판정과 무관, 오디오 전용 손잡이)
 const durToSec=d=>(0.45+norm(d,D_MIN,D_MAX)*1.05)*VOICE_LEN;
@@ -352,6 +354,7 @@ const INSTRUMENTS={
   piano:  {type:"key",    ring:1.7, bright:1,   pluck:0.18},  // 아파타
   guitar: {type:"key",    ring:0.95,bright:0.7, pluck:0.42},  // 르토
   horn:   {type:"brass",  cut:1000, trim:0.5},                // 피라노
+  trombone:{type:"brass", cut:760,  trim:0.55, glide:4},      // 엘라스모(슬라이드=긴 목이 미끄러짐)
 };
 const INST_LABEL={
   timpani:{ko:"팀파니",en:"Timpani",ja:"ティンパニ"}, marimba:{ko:"베이스 마림바",en:"Bass Marimba",ja:"バスマリンバ"},
@@ -360,6 +363,7 @@ const INST_LABEL={
   bassoon:{ko:"바순",en:"Bassoon",ja:"ファゴット"}, piccolo:{ko:"피콜로",en:"Piccolo",ja:"ピッコロ"},
   piano:{ko:"피아노",en:"Piano",ja:"ピアノ"}, guitar:{ko:"기타",en:"Guitar",ja:"ギター"},
   horn:{ko:"프렌치 호른",en:"French Horn",ja:"ホルン"},
+  trombone:{ko:"트롬본",en:"Trombone",ja:"トロンボーン"},
 };
 const freqOf=d=>BASE*Math.pow(2,semiOf(d)/12);
 
@@ -436,7 +440,11 @@ function synKey(ctx,d,t0,gs,P){
 }
 function synBrass(ctx,d,t0,gs,P){
   const dur=durToSec(d.dur), f=freqOf(d), peak=sizeToGain(d.size)*gs*(P.trim||1);
-  const osc=ctx.createOscillator(); osc.type="sawtooth"; osc.frequency.setValueAtTime(f,t0);
+  const osc=ctx.createOscillator(); osc.type="sawtooth";
+  if(P.glide){                                                       // 트롬본 슬라이드: 몇 반음 아래에서 미끄러져 올라옴
+    osc.frequency.setValueAtTime(f*Math.pow(2,-P.glide/12),t0);
+    osc.frequency.exponentialRampToValueAtTime(f,t0+0.16);
+  } else osc.frequency.setValueAtTime(f,t0);
   const g=ctx.createGain();
   g.gain.setValueAtTime(0.0001,t0);
   g.gain.exponentialRampToValueAtTime(peak,t0+0.06);
@@ -498,8 +506,8 @@ function drawStage(){
   const x0=padL,y0=padT,pW=W-padL-padR,pH=H-padT-padB,yMid=y0+pH*0.5;
   const m=METEORS[curMeteor], target=-m.rot;
 
-  const yTop=y0+pitchToYRatio(Math.min(5,target+ROT_TOL))*pH;
-  const yBot=y0+pitchToYRatio(Math.max(-5,target-ROT_TOL))*pH;
+  const yTop=y0+pitchToYRatio(Math.min(PITCH_VIS,target+ROT_TOL))*pH;
+  const yBot=y0+pitchToYRatio(Math.max(-PITCH_VIS,target-ROT_TOL))*pH;
   const gg=sctx.createLinearGradient(0,yTop,0,yBot);
   gg.addColorStop(0,"rgba(127,174,122,.05)");gg.addColorStop(.5,"rgba(127,174,122,.20)");gg.addColorStop(1,"rgba(127,174,122,.05)");
   sctx.fillStyle=gg; sctx.fillRect(x0,yTop,pW,yBot-yTop);
@@ -534,7 +542,7 @@ function drawStage(){
   });
 
   const avg=sum(sel,'pitch')/sel.length;
-  const yAvg=y0+pitchToYRatio(Math.max(-5,Math.min(5,avg)))*pH;
+  const yAvg=y0+pitchToYRatio(Math.max(-PITCH_VIS,Math.min(PITCH_VIS,avg)))*pH;
   const ok=Math.abs(m.rot+avg)<=ROT_TOL;
   sctx.strokeStyle=ok?"rgba(95,155,100,.95)":"rgba(201,117,106,.95)";sctx.lineWidth=2.4*dpr;
   sctx.beginPath();sctx.moveTo(x0,yAvg);sctx.lineTo(x0+pW,yAvg);sctx.stroke();
@@ -574,12 +582,12 @@ function fillBar(id, sel, key, scale, threshold){
   bar.appendChild(mk);
 }
 function renderRot(rot, avg){
-  const toPct=p=>((p+5)/10)*100;
-  const lo=Math.max(-5,-rot-ROT_TOL), hi=Math.min(5,-rot+ROT_TOL);
+  const R=PITCH_VIS, toPct=p=>((p+R)/(2*R))*100;
+  const lo=Math.max(-R,-rot-ROT_TOL), hi=Math.min(R,-rot+ROT_TOL);
   const safe=document.getElementById('rotsafe');
   safe.style.left=toPct(lo)+"%"; safe.style.width=(toPct(hi)-toPct(lo))+"%";
   const dot=document.getElementById('rotdot');
-  dot.style.left=toPct(Math.max(-5,Math.min(5,avg)))+"%";
+  dot.style.left=toPct(Math.max(-R,Math.min(R,avg)))+"%";
   dot.style.background=Math.abs(rot+avg)<=ROT_TOL?"var(--hit)":"var(--miss)";
 }
 function setOX(ax, ok, note){
@@ -588,26 +596,53 @@ function setOX(ax, ok, note){
 }
 
 // ===== 하모니 분석 =====
+// 음정 클래스별 협화도 (반음 0~11). 화성학 관습 기반 시작값 — 튜닝 대상.
+const IC_SCORE=[5,-3,-1,3,3,3,-2,4,2,2,-1,-2];
+//              P1  m2 M2 m3 M3 P4 TT P5 m6 M6 m7 M7
+const IC_NAME={
+  ko:['완전1도','단2도','장2도','단3도','장3도','완전4도','트라이톤','완전5도','단6도','장6도','단7도','장7도'],
+  en:['P1','m2','M2','m3','M3','P4','TT','P5','m6','M6','m7','M7'],
+  ja:['完全1度','短2度','長2度','短3度','長3度','完全4度','トライトーン','完全5度','短6度','長6度','短7度','長7度'],
+};
+// 한 음쌍의 협화도 (a,b = 반음값, 옥타브 포함). 불협은 옥타브로 벌어질수록 완화.
+function pairScore(a,b){
+  const gap=Math.abs(a-b), ic=gap%12; let s=IC_SCORE[ic];
+  if(s<0){ const oct=Math.floor(gap/12); s*=Math.max(0.35,1-oct*0.35); }
+  return s;
+}
 function renderHarmony(){
   const L=T[lang], sel=selDinos();
   const pcs=[...new Set(sel.map(d=>((semiOf(d)%12)+12)%12))].sort((a,b)=>a-b);
+  // --- 협화도 점수: 모든 음쌍의 실제 음정을 합산·정규화 ---
+  const P=sel.map(d=>semiOf(d));
+  let sum=0, prs=[];
+  for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){
+    const s=pairScore(P[i],P[j]);
+    sum+=s; prs.push({a:pcs2(P[i]),b:pcs2(P[j]),gap:Math.abs(P[i]-P[j]),s});
+  }
+  const n=prs.length;
+  const raw=n?sum/n:5;                                   // 음쌍 평균 (대략 -3~+5)
+  const score=Math.max(0,Math.min(100,Math.round((raw+5)/10*100)));
+  // --- 랜드마크: 명명된 3화음 (보너스 표시) ---
   const has=p=>pcs.includes(((p%12)+12)%12);
   let triads=[];
   for(let r=0;r<12;r++){
     if(has(r)&&has(r+4)&&has(r+7)) triads.push(NOTE_NAMES[r]+L.maj);
     if(has(r)&&has(r+3)&&has(r+7)) triads.push(NOTE_NAMES[r]+L.min);
   }
-  let clashes=[];
-  for(let i=0;i<pcs.length;i++)for(let j=i+1;j<pcs.length;j++){
-    const d=Math.min((pcs[j]-pcs[i]+12)%12,(pcs[i]-pcs[j]+12)%12);
-    if(d===1||d===6) clashes.push(NOTE_NAMES[pcs[i]]+"–"+NOTE_NAMES[pcs[j]]);
-  }
+  // --- 점수를 가장 많이 깎는 음쌍 ---
+  const tense=prs.filter(x=>x.s<0).sort((a,b)=>a.s-b.s).slice(0,3)
+    .map(x=>NOTE_NAMES[x.a]+"–"+NOTE_NAMES[x.b]+" "+IC_NAME[lang][x.gap%12]);
+  // --- 표시 ---
   document.getElementById('hv-notes').textContent=pcs.map(p=>NOTE_NAMES[p]).join(" · ");
   document.getElementById('hv-triad').textContent=triads.length?triads.join(", "):L.harmNone;
-  const st=document.getElementById('hstatus');
-  if(clashes.length){ st.className="hstatus warn"; st.textContent=`⚠ ${L.harmClash}: ${clashes.join(", ")}`; }
-  else { st.className="hstatus good"; st.textContent=`✓ ${L.harmConsonant}`; }
+  document.getElementById('hv-tension').textContent=tense.length?tense.join(", "):L.harmConsonant;
+  const fill=document.getElementById('hscoreFill');
+  fill.style.width=score+"%";
+  fill.style.background=score>=70?"var(--hit)":score>=45?"#c9a24a":"var(--miss)";
+  document.getElementById('hscoreNum').textContent=score;
 }
+const pcs2=v=>((v%12)+12)%12;
 
 // ===== 렌더 (언어 반영) =====
 const meteorsEl=document.getElementById('meteors');
@@ -631,12 +666,12 @@ function renderRoster(){
   DINOS.forEach(d=>{
     const on=selected.has(d.key);
     const el=document.createElement('button');
-    el.className="dino"+(d.hero?" hero locked":"")+(d.newbie?" newbie":"")+(on?" on":"");
+    el.className="dino"+(d.hero?" hero locked":"")+(on?" on":"");
     el.style.setProperty('--sel',color(d.hue,.9)); el.style.setProperty('--selbg',color(d.hue,.10));
     el.innerHTML=`<span class="swatch" style="background:${color(d.hue,.9)}"></span>
-      <span class="nm">${d.hero?'★ ':''}${d.newbie?'✦ ':''}${d.nm[lang]}</span><span class="id">${d.id[lang]}</span>
+      <span class="nm">${d.hero?'★ ':''}${d.nm[lang]}</span><span class="id">${d.id[lang]}</span>
       <canvas width="220" height="70"></canvas>
-      <span class="nums">${L.dSize} ${d.size} · ${L.dDur} ${d.dur} · ${L.dPitch} ${d.pitch>0?'+':''}${d.pitch}${d.note!==undefined?" ("+NOTE_NAMES[((d.note%12)+12)%12]+")":""} · ♪ ${INST_LABEL[d.inst]?INST_LABEL[d.inst][lang]:d.inst}</span>`;
+      <span class="nums">${L.dSize} ${d.size} · ${L.dDur} ${d.dur} · ${L.dPitch} ${d.pitch>0?'+':''}${d.pitch} (${NOTE_NAMES[((d.pitch%12)+12)%12]}) · ♪ ${INST_LABEL[d.inst]?INST_LABEL[d.inst][lang]:d.inst}</span>`;
     el.addEventListener('click',()=>{
       if(d.hero){playCry(d);return;}
       if(selected.has(d.key)){selected.delete(d.key);}
@@ -680,7 +715,6 @@ function applyLang(){
   setHTML('jl-dur',`${L.axDur}<em>${L.verbDur}</em>`);
   setHTML('jl-pitch',`${L.axPitch}<em>${L.verbPitch}</em>`);
   setText('chorusBtn',L.btnChorus);
-  setText('tuneBtn', tuning==='penta'?L.btnPenta:L.btnChroma);
   setText('numsBtn',L.btnNums);
   setText('resetBtn',L.btnReset);
   setText('leg1k',L.leg1k); setHTML('leg1v',L.leg1v);
@@ -689,7 +723,7 @@ function applyLang(){
   setText('leg4k',L.leg4k); setHTML('leg4v',L.leg4v);
   setText('rosterH2',L.rosterH2);
   setText('footer',L.footer);
-  setText('hTitle',L.harmTitle); setText('hk-notes',L.harmNotes); setText('hk-triad',L.harmTriad);
+  setText('hTitle',L.harmTitle); setText('hk-score',L.harmScore); setText('hk-notes',L.harmNotes); setText('hk-triad',L.harmTriad); setText('hk-tension',L.harmTension);
   document.querySelectorAll('.langbtn').forEach(b=>b.classList.toggle('on',b.dataset.lang===lang));
   renderMeteors(); renderRoster(); updateSlot(); renderJudge(); drawStage();
 }
@@ -697,11 +731,6 @@ function applyLang(){
 // ===== 이벤트 =====
 document.querySelectorAll('.langbtn').forEach(b=>{
   b.addEventListener('click',()=>{ lang=b.dataset.lang; applyLang(); });
-});
-document.getElementById('tuneBtn').addEventListener('click',e=>{
-  tuning = tuning==='penta'?'chromatic':'penta';
-  e.target.textContent = tuning==='penta'?T[lang].btnPenta:T[lang].btnChroma;
-  renderHarmony();
 });
 document.getElementById('chorusBtn').addEventListener('click',playChorus);
 document.getElementById('numsBtn').addEventListener('click',e=>{showNums=!showNums;document.body.classList.toggle('shownums',showNums);e.target.setAttribute('aria-pressed',showNums);});
